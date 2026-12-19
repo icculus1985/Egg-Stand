@@ -1,0 +1,208 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase'
+
+type Listing = {
+  id: string
+  title: string
+  category: string
+  unit: string
+  price_cents: number
+  quantity_available: number
+}
+
+type Confirmation = {
+  reservation_id: string
+  item_title: string
+  quantity: number
+  unit: string
+  total_price_cents: number
+  expires_at: string
+  stand_name: string
+  exact_address: string
+  pickup_instructions: string | null
+  payment_methods: string[]
+  venmo_handle: string | null
+}
+
+const CATEGORIES = [
+  { value: 'all', label: 'All' },
+  { value: 'eggs', label: 'Eggs' },
+  { value: 'baked_goods', label: 'Baked Goods' },
+  { value: 'produce', label: 'Produce' },
+  { value: 'meat', label: 'Meat' },
+]
+
+export default function Home() {
+  const [listings, setListings] = useState<Listing[]>([])
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [reservingId, setReservingId] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+
+  async function loadListings() {
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from('listings')
+      .select('id, title, category, unit, price_cents, quantity_available')
+      .eq('is_active', true)
+      .order('title')
+
+    if (error) setError(error.message)
+    else setListings(data ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    loadListings()
+    const supabase = createClient()
+    const channel = supabase
+      .channel('buyer-listings-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, loadListings)
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [])
+
+  async function handleReserve(listingId: string) {
+    setReservingId(listingId)
+    setError(null)
+    const supabase = createClient()
+    const { data, error } = await supabase.rpc('reserve_listing', {
+      p_listing_id: listingId,
+      p_quantity: 1,
+    })
+
+    if (error) setError(error.message)
+    else {
+      setConfirmation(data as Confirmation)
+      await loadListings()
+    }
+    setReservingId(null)
+  }
+
+  const filteredListings =
+    selectedCategory === 'all'
+      ? listings
+      : listings.filter((item) => item.category === selectedCategory)
+
+  return (
+    <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
+      <div className="mx-auto max-w-md space-y-4">
+        <header className="flex items-center justify-between pt-2">
+          <div>
+            <h1 className="text-2xl font-bold">Fresh Local Eggs</h1>
+            <p className="text-sm text-stone-500">Reserve now, pay at pickup</p>
+          </div>
+          <Link
+            href="/seller"
+            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
+          >
+            Seller View →
+          </Link>
+        </header>
+
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.value}
+              onClick={() => setSelectedCategory(cat.value)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                selectedCategory === cat.value
+                  ? 'bg-stone-900 text-white'
+                  : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        {confirmation && (
+          <section className="space-y-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm">
+            <div className="flex items-start justify-between">
+              <h2 className="text-lg font-bold text-emerald-900">Reserved!</h2>
+              <button
+                onClick={() => setConfirmation(null)}
+                className="text-xs font-medium text-emerald-700 underline"
+              >
+                Dismiss
+              </button>
+            </div>
+            <p className="text-sm text-emerald-900">
+              Holding <strong>{confirmation.quantity} {confirmation.unit}</strong> of{' '}
+              <strong>{confirmation.item_title}</strong> ($
+              {(confirmation.total_price_cents / 100).toFixed(2)}) at{' '}
+              <strong>{confirmation.stand_name}</strong>.
+            </p>
+            <div className="space-y-1 rounded-xl border border-emerald-200 bg-white p-3 text-sm">
+              <p><span className="font-semibold">Pickup Address:</span> {confirmation.exact_address}</p>
+              {confirmation.pickup_instructions && (
+                <p><span className="font-semibold">Instructions:</span> {confirmation.pickup_instructions}</p>
+              )}
+              <p>
+                <span className="font-semibold">Payment:</span> {confirmation.payment_methods.join(', ')}
+                {confirmation.venmo_handle ? ` (${confirmation.venmo_handle})` : ''}
+              </p>
+              <p className="pt-1 text-xs text-stone-500">
+                Hold expires at{' '}
+                {new Date(confirmation.expires_at).toLocaleTimeString([], {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {loading && <p className="text-stone-500">Checking stands...</p>}
+
+        {error && (
+          <div className="rounded-lg bg-red-100 p-4 text-sm text-red-800">
+            <strong>Error:</strong> {error}
+          </div>
+        )}
+
+        {!loading && filteredListings.length === 0 && (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white/60 p-6 text-center text-sm text-stone-500">
+            No items listed in this category right now.
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {filteredListings.map((item) => {
+            const soldOut = item.quantity_available === 0
+            return (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+              >
+                <div>
+                  <h2 className="font-semibold">{item.title}</h2>
+                  <p className="text-sm text-stone-500">
+                    ${(item.price_cents / 100).toFixed(2)} / {item.unit} ·{' '}
+                    <span className={soldOut ? 'font-medium text-red-600' : 'font-medium text-emerald-700'}>
+                      {soldOut ? 'Sold out' : `${item.quantity_available} left`}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => handleReserve(item.id)}
+                  disabled={soldOut || reservingId === item.id}
+                  className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
+                >
+                  {reservingId === item.id ? 'Holding...' : soldOut ? 'Sold Out' : 'Reserve 1'}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </main>
+  )
+}
