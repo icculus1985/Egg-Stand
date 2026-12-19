@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import AuthBar from '@/components/AuthBar'
 
 type Listing = {
   id: string
@@ -106,6 +107,8 @@ export default function Home() {
             Seller View →
           </Link>
         </header>
+
+        <AuthBar />
 
         <div className="flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (

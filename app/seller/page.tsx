@@ -1,8 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import AuthBar from '@/components/AuthBar'
+import type { User } from '@supabase/supabase-js'
+
+type Stand = {
+  id: string
+  name: string
+}
 
 type Listing = {
   id: string
@@ -13,461 +20,670 @@ type Listing = {
   quantity_available: number
 }
 
-type ActiveReservation = {
+type Reservation = {
   id: string
+  listing_id: string
   quantity: number
   total_price_cents: number
+  status: string
   expires_at: string
-  listings: { title: string; unit: string } | null
-  profiles: { full_name: string } | null
+  listings?: { title: string; unit: string } | null
 }
 
 const CATEGORIES = [
   { value: 'eggs', label: 'Eggs' },
-  { value: 'baked_goods', label: 'Baked Goods (Pies, Bread)' },
+  { value: 'baked_goods', label: 'Baked Goods' },
   { value: 'produce', label: 'Produce' },
   { value: 'meat', label: 'Meat' },
-  { value: 'dairy', label: 'Dairy' },
-  { value: 'honey', label: 'Honey' },
-  { value: 'other', label: 'Other' },
 ]
 
-export default function SellerDashboard() {
-  const [standId, setStandId] = useState<string | null>(null)
+export default function SellerPage() {
+  const [user, setUser] = useState<User | null>(null)
+  const [stand, setStand] = useState<Stand | null>(null)
   const [listings, setListings] = useState<Listing[]>([])
-  const [reservations, setReservations] = useState<ActiveReservation[]>([])
+  const [reservations, setReservations] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [savingId, setSavingId] = useState<string | null>(null)
-  const [resolvingId, setResolvingId] = useState<string | null>(null)
 
-  // New Item form state
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('eggs')
   const [unit, setUnit] = useState('dozen')
-  const [priceDollars, setPriceDollars] = useState('')
-  const [initialQty, setInitialQty] = useState('1')
+  const [price, setPrice] = useState('5.00')
+  const [qty, setQty] = useState('6')
+  const [saving, setSaving] = useState(false)
 
-  async function loadDashboard() {
+  const loadData = useCallback(async (currentUser: User | null) => {
+    if (!currentUser) {
+      setStand(null)
+      setListings([])
+      setReservations([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
     const supabase = createClient()
 
-    const [standRes, listingsRes, reservationsRes] = await Promise.all([
-      supabase.from('stands').select('id').limit(1).single(),
+    const { data: standData, error: standErr } = await supabase
+      .from('stands')
+      .select('id, name')
+      .eq('owner_id', currentUser.id)
+      .maybeSingle()
+
+    if (standErr) {
+      setError(standErr.message)
+      setLoading(false)
+      return
+    }
+
+    if (!standData) {
+      setStand(null)
+      setLoading(false)
+      return
+    }
+
+    setStand(standData)
+
+    const [listingsRes, reservationsRes] = await Promise.all([
       supabase
         .from('listings')
         .select('id, title, category, unit, price_cents, quantity_available')
-        .eq('is_active', true)
+        .eq('stand_id', standData.id)
         .order('title'),
       supabase
         .from('reservations')
-        .select(
-          'id, quantity, total_price_cents, expires_at, listings(title, unit), profiles(full_name)'
-        )
-        .eq('status', 'active')
-        .order('created_at', { ascending: true }),
+        .select('id, listing_id, quantity, total_price_cents, status, expires_at, listings(title, unit)')
+        .eq('stand_id', standData.id)
+        .eq('status', 'pending')
+        .order('expires_at'),
     ])
 
-    if (standRes.data) {
-      setStandId(standRes.data.id)
-    }
+    if (listingsRes.error) setError(listingsRes.error.message)
+    else setListings(listingsRes.data ?? [])
 
-    if (listingsRes.error) {
-      setError(listingsRes.error.message)
-    } else {
-      setListings(listingsRes.data ?? [])
-    }
-
-    if (reservationsRes.error) {
-      setError(reservationsRes.error.message)
-    } else {
-      setReservations(
-        (reservationsRes.data as unknown as ActiveReservation[]) ?? []
-      )
-    }
+    if (reservationsRes.error) setError(reservationsRes.error.message)
+    else setReservations((reservationsRes.data as unknown as Reservation[]) ?? [])
 
     setLoading(false)
-  }
+  }, [])
 
   useEffect(() => {
-    loadDashboard()
+    loadData(user)
+    if (!user) return
 
     const supabase = createClient()
     const channel = supabase
-      .channel('seller-dashboard-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'reservations' },
-        () => {
-          loadDashboard()
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'listings' },
-        () => {
-          loadDashboard()
-        }
-      )
+      .channel('seller-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, () => loadData(user))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => loadData(user))
       .subscribe()
 
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [])
+  }, [user, loadData])
+
+  async function adjustStock(id: string, nextQty: number) {
+    if (nextQty < 0) return
+    const supabase = createClient()
+    const { error } = await supabase
+      .from('listings')
+      .update({ quantity_available: nextQty })
+      .eq('id', id)
+    if (error) setError(error.message)
+    else loadData(user)
+  }
+
+  async function markPickedUp(resId: string) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from('reservations')
+      .update({ status: 'completed' })
+      .eq('id', resId)
+    if (error) setError(error.message)
+    else loadData(user)
+  }
+
+  async function markNoShow(res: Reservation) {
+    const supabase = createClient()
+    const { error: resErr } = await supabase
+      .from('reservations')
+      .update({ status: 'expired' })
+      .eq('id', res.id)
+
+    if (resErr) {
+      setError(resErr.message)
+      return
+    }
+
+    const currentItem = listings.find((l) => l.id === res.listing_id)
+    if (currentItem) {
+      await supabase
+        .from('listings')
+        .update({ quantity_available: currentItem.quantity_available + res.quantity })
+        .eq('id', res.listing_id)
+    }
+    loadData(user)
+  }
 
   async function handleAddItem(e: React.FormEvent) {
     e.preventDefault()
-    if (!standId) {
-      setError('No stand found in database.')
-      return
-    }
-
-    const parsedPrice = parseFloat(priceDollars)
-    const parsedQty = parseInt(initialQty, 10)
-
-    if (!title.trim() || isNaN(parsedPrice) || parsedPrice < 0 || isNaN(parsedQty) || parsedQty < 0) {
-      setError('Please enter a valid title, price, and starting quantity.')
-      return
-    }
-
-    setAdding(true)
+    if (!stand) return
+    setSaving(true)
     setError(null)
 
     const supabase = createClient()
     const { error } = await supabase.from('listings').insert({
-      stand_id: standId,
+      stand_id: stand.id,
       title: title.trim(),
       category,
-      unit: unit.trim() || 'each',
-      price_cents: Math.round(parsedPrice * 100),
-      quantity_available: parsedQty,
+      unit: unit.trim(),
+      price_cents: Math.round(parseFloat(price) * 100),
+      quantity_available: parseInt(qty, 10),
       is_active: true,
     })
 
-    if (error) {
-      setError(error.message)
-    } else {
+    if (error) setError(error.message)
+    else {
       setTitle('')
-      setCategory('eggs')
-      setUnit('dozen')
-      setPriceDollars('')
-      setInitialQty('1')
-      setShowAddForm(false)
-      await loadDashboard()
+      loadData(user)
     }
-
-    setAdding(false)
-  }
-
-  async function adjustQuantity(id: string, delta: number) {
-    const target = listings.find((item) => item.id === id)
-    if (!target) return
-
-    const newQuantity = Math.max(0, target.quantity_available + delta)
-    if (newQuantity === target.quantity_available) return
-
-    setListings((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity_available: newQuantity } : item
-      )
-    )
-    setSavingId(id)
-    setError(null)
-
-    const supabase = createClient()
-    const { error } = await supabase
-      .from('listings')
-      .update({
-        quantity_available: newQuantity,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id)
-
-    if (error) {
-      setError(error.message)
-      setListings((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? { ...item, quantity_available: target.quantity_available }
-            : item
-        )
-      )
-    }
-
-    setSavingId(null)
-  }
-
-  async function handleResolve(
-    reservationId: string,
-    action: 'picked_up' | 'no_show'
-  ) {
-    setResolvingId(reservationId)
-    setError(null)
-
-    const supabase = createClient()
-    const { error } = await supabase.rpc('resolve_reservation', {
-      p_reservation_id: reservationId,
-      p_action: action,
-    })
-
-    if (error) {
-      setError(error.message)
-    } else {
-      await loadDashboard()
-    }
-
-    setResolvingId(null)
+    setSaving(false)
   }
 
   return (
-    <main className="min-h-screen bg-stone-100 p-4 text-stone-900">
-      <div className="mx-auto max-w-md space-y-6">
+    <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
+      <div className="mx-auto max-w-md space-y-5">
         <header className="flex items-center justify-between pt-2">
           <div>
-            <h1 className="text-2xl font-bold">Seller Stand</h1>
-            <p className="text-sm text-stone-500">Manage pickups & live stock</p>
+            <h1 className="text-2xl font-bold">Seller Dashboard</h1>
+            <p className="text-sm text-stone-500">{stand ? stand.name : 'Manage your farm stand'}</p>
           </div>
           <Link
             href="/"
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
           >
-            Buyer View →
+            ← Buyer View
           </Link>
         </header>
 
-        {loading && <p className="text-stone-500">Loading your stand...</p>}
+        <AuthBar onUserChange={setUser} />
 
         {error && (
-          <div className="rounded-lg bg-red-100 p-4 text-sm text-red-800">
+          <div className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
             <strong>Error:</strong> {error}
           </div>
         )}
 
-        {/* Active Reservations Section */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
-              Pending Pickups
-            </h2>
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-              {reservations.length} active
-            </span>
+        {!user ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
+            Sign in above with your seller email to manage stock and pickups.
           </div>
+        ) : loading ? (
+          <p className="text-sm text-stone-500">Loading your stand...</p>
+        ) : !stand ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
+            No farm stand is linked to <strong>{user.email}</strong> yet.
+          </div>
+        ) : (
+          <>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Pending Pickups ({reservations.length})
+              </h2>
+              {reservations.length === 0 ? (
+                <p className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
+                  No pending pickups right now.
+                </p>
+              ) : (
+                reservations.map((res) => (
+                  <div key={res.id} className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="font-semibold">
+                        {res.quantity} {res.listings?.unit} {res.listings?.title}
+                      </p>
+                      <span className="text-sm font-bold">${(res.total_price_cents / 100).toFixed(2)}</span>
+                    </div>
+                    <p className="text-xs text-stone-600">
+                      Expires {new Date(res.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                    </p>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => markPickedUp(res.id)}
+                        className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white"
+                      >
+                        Picked Up
+                      </button>
+                      <button
+                        onClick={() => markNoShow(res)}
+                        className="flex-1 rounded-lg border border-stone-300 bg-white py-2 text-xs font-semibold text-stone-700"
+                      >
+                        No-Show (Restock)
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
 
-          {!loading && reservations.length === 0 && (
-            <div className="rounded-xl border border-dashed border-stone-300 bg-white/60 p-4 text-center text-sm text-stone-500">
-              No active reservations right now.
-            </div>
-          )}
-
-          {reservations.map((res) => (
-            <div
-              key={res.id}
-              className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm space-y-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-stone-900">
-                    {res.quantity} {res.listings?.unit ?? 'item'} ·{' '}
-                    {res.listings?.title ?? 'Unknown item'}
-                  </p>
-                  <p className="text-sm text-stone-500">
-                    {res.profiles?.full_name ?? 'Customer'} · $
-                    {(res.total_price_cents / 100).toFixed(2)}
-                  </p>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Inventory
+              </h2>
+              {listings.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between rounded-xl border border-stone-200 bg-white p-4"
+                >
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-xs text-stone-500">
+                      ${(item.price_cents / 100).toFixed(2)} / {item.unit}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => adjustStock(item.id, item.quantity_available - 1)}
+                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
+                    >
+                      -
+                    </button>
+                    <span className="w-6 text-center font-semibold">{item.quantity_available}</span>
+                    <button
+                      onClick={() => adjustStock(item.id, item.quantity_available + 1)}
+                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-                <span className="shrink-0 text-xs font-medium text-amber-700">
-                  Exp.{' '}
-                  {new Date(res.expires_at).toLocaleTimeString([], {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
+              ))}
+            </section>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => handleResolve(res.id, 'picked_up')}
-                  disabled={resolvingId === res.id}
-                  className="rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:opacity-50"
-                >
-                  ✓ Picked Up
-                </button>
-                <button
-                  onClick={() => handleResolve(res.id, 'no_show')}
-                  disabled={resolvingId === res.id}
-                  className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700 active:scale-95 disabled:opacity-50"
-                >
-                  ↺ No-Show (Restock)
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        {/* Live Inventory Section */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
-              Live Inventory
-            </h2>
-            <button
-              onClick={() => setShowAddForm((prev) => !prev)}
-              className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
-            >
-              {showAddForm ? 'Cancel' : '+ Add Item'}
-            </button>
-          </div>
-
-          {showAddForm && (
-            <form
-              onSubmit={handleAddItem}
-              className="rounded-2xl border border-stone-300 bg-white p-4 shadow-sm space-y-3"
-            >
-              <h3 className="font-semibold text-stone-900">New Stand Item</h3>
-
-              <div>
-                <label className="block text-xs font-medium text-stone-600 mb-1">
-                  Item Name
-                </label>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Add New Item
+              </h2>
+              <form onSubmit={handleAddItem} className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
                 <input
-                  type="text"
                   required
-                  placeholder="e.g., Homemade Apple Pie"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  placeholder="Item name (e.g. Duck Eggs)"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
                 />
-              </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={category}
+                    onChange={(e) => set
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Category
-                  </label>
+cat << 'EOF' > app/seller/page.tsx
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase'
+import AuthBar from '@/components/AuthBar'
+import type { User } from '@supabase/supabase-js'
+
+type Stand = {
+  id: string
+  name: string
+}
+
+type Listing = {
+  id: string
+  title: string
+  category: string
+  unit: string
+  price_cents: number
+  quantity_available: number
+}
+
+type Reservation = {
+  id: string
+  listing_id: string
+  quantity: number
+  total_price_cents: number
+  status: string
+  expires_at: string
+  listings?: { title: string; unit: string } | null
+}
+
+const CATEGORIES = [
+  { value: 'eggs', label: 'Eggs' },
+  { value: 'baked_goods', label: 'Baked Goods' },
+  { value: 'produce', label: 'Produce' },
+  { value: 'meat', label: 'Meat' },
+]
+
+export default function SellerPage() {
+  const [user, setUser] = useState<User | null>(null)
+  const [stand, setStand] = useState<Stand | null>(null)
+  const [listings, setListings] = useState<Listing[]>([])
+  const [reservations, setReservations] = useState<Reservation[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [title, setTitle] = useState('')
+  const [category, setCategory] = useState('eggs')
+  const [unit, setUnit] = useState('dozen')
+  const [price, setPrice] = useState('5.00')
+  const [qty, setQty] = useState('6')
+  const [saving, setSaving] = useState(false)
+
+  const loadData = useCallback(async (currentUser: User | null) => {
+    if (!currentUser) {
+      setStand(null)
+      setListings([])
+      setReservations([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    const supabase = createClient()
+
+    const { data: standData, error: standErr } = await supabase
+      .from('stands')
+      .select('id, name')
+      .eq('owner_id', currentUser.id)
+      .maybeSingle()
+
+    if (standErr) {
+      setError(standErr.message)
+      setLoading(false)
+      return
+    }
+
+    if (!standData) {
+      setStand(null)
+      setLoading(false)
+      return
+    }
+
+    setStand(standData)
+
+    const [listingsRes, reservationsRes] = await Promise.all([
+      supabase
+        .from('listings')
+        .select('id, title, category, unit, price_cents, quantity_available')
+        .eq('stand_id', standData.id)
+        .order('title'),
+      supabase
+        .from('reservations')
+        .select('id, listing_id, quantity, total_price_cents, status, expires_at, listings(title, unit)')
+        .eq('stand_id', standData.id)
+        .eq('status', 'pending')
+        .order('expires_at'),
+    ])
+
+    if (listingsRes.error) setError(listingsRes.error.message)
+    else setListings(listingsRes.data ?? [])
+
+    if (reservationsRes.error) setError(reservationsRes.error.message)
+    else setReservations((reservationsRes.data as unknown as Reservation[]) ?? [])
+
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    loadData(user)
+    if (!user) return
+
+    const supabase = createClient()
+    const channel = supabase
+      .channel('seller-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, () => loadData(user))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, () => loadData(user))
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [user, loadData])
+
+  async function adjustStock(id: string, nextQty: number) {
+    if (nextQty < 0) return
+    const supabase = createClient()
+    const { error } = await supabase
+      .from('listings')
+      .update({ quantity_available: nextQty })
+      .eq('id', id)
+    if (error) setError(error.message)
+    else loadData(user)
+  }
+
+  async function markPickedUp(resId: string) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from('reservations')
+      .update({ status: 'completed' })
+      .eq('id', resId)
+    if (error) setError(error.message)
+    else loadData(user)
+  }
+
+  async function markNoShow(res: Reservation) {
+    const supabase = createClient()
+    const { error: resErr } = await supabase
+      .from('reservations')
+      .update({ status: 'expired' })
+      .eq('id', res.id)
+
+    if (resErr) {
+      setError(resErr.message)
+      return
+    }
+
+    const currentItem = listings.find((l) => l.id === res.listing_id)
+    if (currentItem) {
+      await supabase
+        .from('listings')
+        .update({ quantity_available: currentItem.quantity_available + res.quantity })
+        .eq('id', res.listing_id)
+    }
+    loadData(user)
+  }
+
+  async function handleAddItem(e: React.FormEvent) {
+    e.preventDefault()
+    if (!stand) return
+    setSaving(true)
+    setError(null)
+
+    const supabase = createClient()
+    const { error } = await supabase.from('listings').insert({
+      stand_id: stand.id,
+      title: title.trim(),
+      category,
+      unit: unit.trim(),
+      price_cents: Math.round(parseFloat(price) * 100),
+      quantity_available: parseInt(qty, 10),
+      is_active: true,
+    })
+
+    if (error) setError(error.message)
+    else {
+      setTitle('')
+      loadData(user)
+    }
+    setSaving(false)
+  }
+
+  return (
+    <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
+      <div className="mx-auto max-w-md space-y-5">
+        <header className="flex items-center justify-between pt-2">
+          <div>
+            <h1 className="text-2xl font-bold">Seller Dashboard</h1>
+            <p className="text-sm text-stone-500">{stand ? stand.name : 'Manage your farm stand'}</p>
+          </div>
+          <Link
+            href="/"
+            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100"
+          >
+            ← Buyer View
+          </Link>
+        </header>
+
+        <AuthBar onUserChange={setUser} />
+
+        {error && (
+          <div className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
+            <strong>Error:</strong> {error}
+          </div>
+        )}
+
+        {!user ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
+            Sign in above with your seller email to manage stock and pickups.
+          </div>
+        ) : loading ? (
+          <p className="text-sm text-stone-500">Loading your stand...</p>
+        ) : !stand ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
+            No farm stand is linked to <strong>{user.email}</strong> yet.
+          </div>
+        ) : (
+          <>
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Pending Pickups ({reservations.length})
+              </h2>
+              {reservations.length === 0 ? (
+                <p className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
+                  No pending pickups right now.
+                </p>
+              ) : (
+                reservations.map((res) => (
+                  <div key={res.id} className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="font-semibold">
+                        {res.quantity} {res.listings?.unit} {res.listings?.title}
+                      </p>
+                      <span className="text-sm font-bold">${(res.total_price_cents / 100).toFixed(2)}</span>
+                    </div>
+                    <p className="text-xs text-stone-600">
+                      Expires {new Date(res.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                    </p>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        onClick={() => markPickedUp(res.id)}
+                        className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white"
+                      >
+                        Picked Up
+                      </button>
+                      <button
+                        onClick={() => markNoShow(res)}
+                        className="flex-1 rounded-lg border border-stone-300 bg-white py-2 text-xs font-semibold text-stone-700"
+                      >
+                        No-Show (Restock)
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Inventory
+              </h2>
+              {listings.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between rounded-xl border border-stone-200 bg-white p-4"
+                >
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-xs text-stone-500">
+                      ${(item.price_cents / 100).toFixed(2)} / {item.unit}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => adjustStock(item.id, item.quantity_available - 1)}
+                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
+                    >
+                      -
+                    </button>
+                    <span className="w-6 text-center font-semibold">{item.quantity_available}</span>
+                    <button
+                      onClick={() => adjustStock(item.id, item.quantity_available + 1)}
+                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
+                Add New Item
+              </h2>
+              <form onSubmit={handleAddItem} className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+                <input
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Item name (e.g. Duck Eggs)"
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-2">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
                   >
-                    {CATEGORIES.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </option>
+                    {CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
                     ))}
                   </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Unit
-                  </label>
                   <input
-                    type="text"
                     required
-                    placeholder="dozen, pie, lb..."
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    placeholder="Unit (dozen, loaf)"
+                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Price ($)
-                  </label>
+                <div className="grid grid-cols-2 gap-2">
                   <input
+                    required
                     type="number"
                     step="0.01"
                     min="0"
-                    required
-                    placeholder="12.00"
-                    value={priceDollars}
-                    onChange={(e) => setPriceDollars(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="Price ($)"
+                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Starting Stock
-                  </label>
                   <input
+                    required
                     type="number"
                     min="0"
-                    required
-                    value={initialQty}
-                    onChange={(e) => setInitialQty(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    value={qty}
+                    onChange={(e) => setQty(e.target.value)}
+                    placeholder="Qty"
+                    className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
                   />
                 </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={adding}
-                className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:opacity-50"
-              >
-                {adding ? 'Adding...' : 'Save Item to Stand'}
-              </button>
-            </form>
-          )}
-
-          {listings.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
-            >
-              <div className="mb-4 flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold leading-tight">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-stone-500">
-                    ${(item.price_cents / 100).toFixed(2)} / {item.unit}
-                  </p>
-                </div>
-                {savingId === item.id && (
-                  <span className="text-xs font-medium text-stone-400">
-                    Saving...
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-4">
                 <button
-                  onClick={() => adjustQuantity(item.id, -1)}
-                  disabled={item.quantity_available === 0}
-                  aria-label={`Decrease ${item.title}`}
-                  className="flex h-16 w-16 items-center justify-center rounded-xl bg-stone-200 text-3xl font-bold text-stone-800 active:scale-95 disabled:opacity-30"
+                  type="submit"
+                  disabled={saving}
+                  className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                 >
-                  −
+                  {saving ? 'Adding...' : 'Add Item'}
                 </button>
-
-                <div className="text-center">
-                  <div className="text-4xl font-bold tabular-nums">
-                    {item.quantity_available}
-                  </div>
-                  <div className="text-xs uppercase tracking-wide text-stone-500">
-                    {item.unit}s left
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => adjustQuantity(item.id, 1)}
-                  aria-label={`Increase ${item.title}`}
-                  className="flex h-16 w-16 items-center justify-center rounded-xl bg-emerald-600 text-3xl font-bold text-white active:scale-95"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
+              </form>
+            </section>
+          </>
+        )}
       </div>
     </main>
   )
