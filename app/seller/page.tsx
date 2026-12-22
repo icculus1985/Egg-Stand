@@ -186,7 +186,7 @@ export default function SellerPage() {
         <header className="flex items-center justify-between pt-2">
           <div>
             <h1 className="text-2xl font-bold">Seller Dashboard</h1>
-            <p className="text-sm text-stone-500">{stand ? stand.name : 'Manage your farm stand'}</p>
+            <p className="text-sm text-stone-500">{user && stand ? stand.name : 'Manage your farm stand'}</p>
           </div>
           <Link
             href="/"
@@ -196,7 +196,16 @@ export default function SellerPage() {
           </Link>
         </header>
 
-        <AuthBar onUserChange={setUser} />
+        <AuthBar
+          onUserChange={(nextUser) => {
+            setUser(nextUser)
+            if (!nextUser) {
+              setStand(null)
+              setListings([])
+              setReservations([])
+            }
+          }}
+        />
 
         {error && (
           <div className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
