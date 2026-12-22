@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import CreateStandForm from '@/components/CreateStandForm'
 import StandLocationCard from '@/components/StandLocationCard'
 import type { User } from '@supabase/supabase-js'
 
@@ -207,9 +208,7 @@ export default function SellerPage() {
         ) : loading ? (
           <p className="text-sm text-stone-500">Loading your stand...</p>
         ) : !stand ? (
-          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-sm text-stone-600">
-            No farm stand is linked to <strong>{user.email}</strong> yet.
-          </div>
+          <CreateStandForm onCreated={() => loadData(user)} />
         ) : (
           <>
             <StandLocationCard standId={stand.id} />
