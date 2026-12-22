@@ -13,6 +13,7 @@ export type SellerListing = {
   price_cents: number
   quantity_available: number
   image_url?: string | null
+  description?: string | null
 }
 
 const CATEGORIES = [
@@ -37,6 +38,7 @@ export default function InventoryItemRow({
   const [unit, setUnit] = useState(item.unit)
   const [price, setPrice] = useState((item.price_cents / 100).toFixed(2))
   const [imageUrl, setImageUrl] = useState<string | null>(item.image_url ?? null)
+  const [description, setDescription] = useState(item.description ?? '')
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -71,6 +73,7 @@ export default function InventoryItemRow({
         unit: unit.trim(),
         price_cents: Math.round(parseFloat(price) * 100),
         image_url: imageUrl,
+        description: description.trim() || null,
       })
       .eq('id', item.id)
 
@@ -165,7 +168,21 @@ export default function InventoryItemRow({
               {cat.icon}
             </div>
           )}
-          <div className="min-w-0 flex-1 space-y-1">
+          <div>
+          <label className="mb-1 block text-xs font-semibold text-stone-700">
+            Short Description (optional)
+          </label>
+          <input
+            type="text"
+            maxLength={120}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="e.g. Laid this morning, pasture-raised"
+            className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-1">
             <label className="block text-xs font-semibold text-stone-700">
               Item Photo (optional)
             </label>
@@ -227,6 +244,7 @@ export default function InventoryItemRow({
                 setEditing(false)
                 setConfirmRemove(false)
                 setImageUrl(item.image_url ?? null)
+                setDescription(item.description ?? '')
                 setError(null)
               }}
               className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700"
@@ -264,6 +282,9 @@ export default function InventoryItemRow({
             <span>{cat.label}</span>
           </span>
           <p className="truncate font-semibold">{item.title}</p>
+          {item.description && (
+            <p className="text-xs text-stone-500">{item.description}</p>
+          )}
           <div className="flex items-center gap-2 text-xs text-stone-500">
             <span>
               ${(item.price_cents / 100).toFixed(2)} / {item.unit}
