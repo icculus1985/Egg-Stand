@@ -46,6 +46,7 @@ export default function SellerPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
   const [category, setCategory] = useState('eggs')
   const [unit, setUnit] = useState('dozen')
   const [price, setPrice] = useState('5.00')
@@ -213,6 +214,7 @@ export default function SellerPage() {
       unit: unit.trim(),
       price_cents: Math.round(parseFloat(price) * 100),
       image_url: newImageUrl,
+      description: description.trim() || null,
       quantity_available: parseInt(qty, 10),
       is_active: true,
     })
@@ -221,6 +223,7 @@ export default function SellerPage() {
     else {
       setTitle('')
       setNewImageUrl(null)
+      setDescription('')
       loadData(user)
     }
     setSaving(false)
@@ -406,6 +409,20 @@ export default function SellerPage() {
                     className="rounded-lg border border-stone-300 px-3 py-2 text-sm"
                   />
                 </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-700">
+                    Short Description (optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="e.g. Laid this morning, pasture-raised"
+                    className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  />
+                </div>
+
                 <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-[#FAF7F2] p-2.5">
                   {newImageUrl ? (
                     <img
