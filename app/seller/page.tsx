@@ -7,9 +7,10 @@ import AuthBar from '@/components/AuthBar'
 import InventoryItemRow from '@/components/InventoryItemRow'
 import CreateStandForm from '@/components/CreateStandForm'
 import StandLocationCard from '@/components/StandLocationCard'
+import StandSettingsCard, { type StandDetails } from '@/components/StandSettingsCard'
 import type { User } from '@supabase/supabase-js'
 
-type Stand = { id: string; name: string }
+type Stand = StandDetails
 type Listing = {
   id: string
   title: string
@@ -65,7 +66,7 @@ export default function SellerPage() {
 
     const { data: standData, error: standErr } = await supabase
       .from('stands')
-      .select('id, name')
+      .select('id, name, exact_address, pickup_instructions, payment_methods, venmo_handle')
       .eq('owner_id', currentUser.id)
       .maybeSingle()
 
@@ -213,6 +214,8 @@ export default function SellerPage() {
           <CreateStandForm onCreated={() => loadData(user)} />
         ) : (
           <>
+            <StandSettingsCard stand={stand} onUpdated={() => loadData(user)} />
+
             <StandLocationCard standId={stand.id} />
 
             <section className="space-y-2">
