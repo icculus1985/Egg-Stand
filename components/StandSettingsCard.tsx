@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
+import { uploadStandPhoto } from '@/lib/uploadPhoto'
 
 export type StandDetails = {
   id: string
@@ -10,6 +11,7 @@ export type StandDetails = {
   pickup_instructions: string | null
   payment_methods: string[]
   venmo_handle: string | null
+  image_url?: string | null
 }
 
 const PAYMENT_OPTIONS = [
@@ -33,6 +35,8 @@ export default function StandSettingsCard({
     stand.payment_methods?.length ? stand.payment_methods : ['cash']
   )
   const [venmoHandle, setVenmoHandle] = useState(stand.venmo_handle ?? '')
+  const [imageUrl, setImageUrl] = useState<string | null>(stand.image_url ?? null)
+  const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -45,12 +49,28 @@ export default function StandSettingsCard({
     )
   }
 
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setError(null)
+    try {
+      const publicUrl = await uploadStandPhoto(file)
+      setImageUrl(publicUrl)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Photo upload failed.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
   function handleCancel() {
     setName(stand.name)
     setAddress(stand.exact_address ?? '')
     setInstructions(stand.pickup_instructions ?? '')
     setPayments(stand.payment_methods?.length ? stand.payment_methods : ['cash'])
     setVenmoHandle(stand.venmo_handle ?? '')
+    setImageUrl(stand.image_url ?? null)
     setError(null)
     setEditing(false)
   }
@@ -74,6 +94,7 @@ export default function StandSettingsCard({
       p_pickup_instructions: instructions || null,
       p_payment_methods: payments,
       p_venmo_handle: payments.includes('venmo') ? venmoHandle || null : null,
+      p_image_url: imageUrl,
     })
 
     if (rpcError) {
@@ -108,26 +129,35 @@ export default function StandSettingsCard({
       </div>
 
       {!editing ? (
-        <div className="space-y-1.5 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 text-sm">
-          <p className="font-semibold text-stone-900">{stand.name}</p>
-          <p className="text-xs text-stone-600">
-            <span className="font-medium text-stone-700">Address:</span>{' '}
-            {stand.exact_address || 'Not set'}
-          </p>
-          {stand.pickup_instructions && (
+        <div className="overflow-hidden rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
+          {stand.image_url && (
+            <img
+              src={stand.image_url}
+              alt={stand.name}
+              className="h-36 w-full object-cover"
+            />
+          )}
+          <div className="space-y-1.5 p-4 text-sm">
+            <p className="font-semibold text-stone-900">{stand.name}</p>
             <p className="text-xs text-stone-600">
-              <span className="font-medium text-stone-700">Instructions:</span>{' '}
-              {stand.pickup_instructions}
+              <span className="font-medium text-stone-700">Address:</span>{' '}
+              {stand.exact_address || 'Not set'}
             </p>
-          )}
-          <p className="text-xs text-stone-600">
-            <span className="font-medium text-stone-700">Payment:</span>{' '}
-            {(stand.payment_methods ?? ['cash']).join(', ')}
-            {stand.venmo_handle ? ` (${stand.venmo_handle})` : ''}
-          </p>
-          {status && (
-            <p className="pt-1 text-xs font-medium text-[#2F5233]">{status}</p>
-          )}
+            {stand.pickup_instructions && (
+              <p className="text-xs text-stone-600">
+                <span className="font-medium text-stone-700">Instructions:</span>{' '}
+                {stand.pickup_instructions}
+              </p>
+            )}
+            <p className="text-xs text-stone-600">
+              <span className="font-medium text-stone-700">Payment:</span>{' '}
+              {(stand.payment_methods ?? ['cash']).join(', ')}
+              {stand.venmo_handle ? ` (${stand.venmo_handle})` : ''}
+            </p>
+            {status && (
+              <p className="pt-1 text-xs font-medium text-[#2F5233]">{status}</p>
+            )}
+          </div>
         </div>
       ) : (
         <form
@@ -137,6 +167,38 @@ export default function StandSettingsCard({
           {error && (
             <p className="rounded-lg bg-red-100 p-2 text-xs text-red-700">{error}</p>
           )}
+
+          <div className="space-y-2 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3">
+            <label className="block text-xs font-semibold text-stone-700">
+              Stand Cover Photo (optional)
+            </label>
+            {imageUrl && (
+              <img
+                src={imageUrl}
+                alt={name}
+                className="h-32 w-full rounded-lg object-cover"
+              />
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              disabled={uploading}
+              className="block w-full text-xs text-stone-600 file:mr-2 file:rounded-md file:border-0 file:bg-stone-200 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-stone-700"
+            />
+            {uploading && (
+              <p className="text-[11px] text-stone-500">Uploading photo...</p>
+            )}
+            {imageUrl && !uploading && (
+              <button
+                type="button"
+                onClick={() => setImageUrl(null)}
+                className="text-[11px] font-medium text-red-600 hover:underline"
+              >
+                Remove cover photo
+              </button>
+            )}
+          </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-stone-700">
@@ -188,7 +250,7 @@ export default function StandSettingsCard({
                     onClick={() => togglePayment(opt.value)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       active
-                        ? 'bg-[#2F5233] hover:bg-[#244027] text-white'
+                        ? 'bg-[#2F5233] text-white'
                         : 'border border-stone-300 bg-[#FAF7F2] text-stone-700'
                     }`}
                   >
@@ -223,8 +285,8 @@ export default function StandSettingsCard({
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              disabled={saving || uploading}
+              className="rounded-lg bg-[#2F5233] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#244027] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>

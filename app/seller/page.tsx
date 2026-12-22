@@ -75,7 +75,7 @@ export default function SellerPage() {
 
     const { data: standData, error: standErr } = await supabase
       .from('stands')
-      .select('id, name, exact_address, pickup_instructions, payment_methods, venmo_handle')
+      .select('id, name, exact_address, pickup_instructions, payment_methods, venmo_handle, image_url')
       .eq('owner_id', currentUser.id)
       .maybeSingle()
 
