@@ -297,6 +297,25 @@ export default function InventoryItemRow({
             >
               Edit
             </button>
+            {item.quantity_available > 0 ? (
+              <>
+                <span className="text-stone-300">·</span>
+                <button
+                  type="button"
+                  onClick={() => onAdjustStock(item.id, 0)}
+                  className="text-xs font-medium text-red-600 hover:underline"
+                >
+                  Sold Out
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="text-stone-300">·</span>
+                <span className="text-xs font-semibold text-red-600">
+                  Sold out
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
