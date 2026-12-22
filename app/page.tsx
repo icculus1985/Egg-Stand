@@ -59,6 +59,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [standsMap, setStandsMap] = useState<Record<string, { name: string; image_url?: string | null }>>({})
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [holdsRefreshKey, setHoldsRefreshKey] = useState(0)
 
@@ -86,6 +87,21 @@ export default function Home() {
     return () => {
       supabase.removeChannel(channel)
     }
+  }, [])
+
+  useEffect(() => {
+    const supabase = createClient()
+    supabase
+      .from("stands")
+      .select("id, name, image_url")
+      .then(({ data }) => {
+        if (!data) return
+        const map: Record<string, { name: string; image_url?: string | null }> = {}
+        for (const s of data) {
+          map[s.id] = { name: s.name, image_url: s.image_url }
+        }
+        setStandsMap(map)
+      })
   }, [])
 
   function setItemQty(listingId: string, nextQty: number, maxQty: number) {
@@ -230,6 +246,7 @@ export default function Home() {
         <div className="space-y-3">
           {filteredListings.map((item) => {
             const soldOut = item.quantity_available === 0
+            const standInfo = standsMap[item.stand_id]
             const selectedQty = Math.min(quantities[item.id] ?? 1, Math.max(item.quantity_available, 1))
             const nearbyInfo = nearbyMap?.get(item.stand_id)
             return (
@@ -238,7 +255,25 @@ export default function Home() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 shadow-sm"
               >
                 <div>
-                  {item.image_url && (
+                  {standInfo && (
+                      <div className="mb-2 flex items-center gap-2">
+                        {standInfo.image_url ? (
+                          <img
+                            src={standInfo.image_url}
+                            alt={standInfo.name}
+                            className="h-7 w-7 shrink-0 rounded-full border border-amber-900/15 object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-xs border border-amber-900/15">
+                            🏡
+                          </span>
+                        )}
+                        <span className="truncate text-xs font-semibold text-stone-600">
+                          {standInfo.name}
+                        </span>
+                      </div>
+                    )}
+                    {item.image_url && (
                       <img
                         src={item.image_url}
                         alt={item.title}
