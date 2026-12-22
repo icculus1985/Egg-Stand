@@ -56,6 +56,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [holdsRefreshKey, setHoldsRefreshKey] = useState(0)
 
@@ -85,19 +86,25 @@ export default function Home() {
     }
   }, [])
 
-  async function handleReserve(listingId: string) {
+  function setItemQty(listingId: string, nextQty: number, maxQty: number) {
+    const clamped = Math.max(1, Math.min(nextQty, Math.max(maxQty, 1)))
+    setQuantities((prev) => ({ ...prev, [listingId]: clamped }))
+  }
+
+  async function handleReserve(listingId: string, quantity: number) {
     setReservingId(listingId)
     setError(null)
     const supabase = createClient()
     const { data, error } = await supabase.rpc('reserve_listing', {
       p_listing_id: listingId,
-      p_quantity: 1,
+      p_quantity: quantity,
     })
 
     if (error) setError(error.message)
     else {
       setConfirmation(data as Confirmation)
       setHoldsRefreshKey((k) => k + 1)
+      setQuantities((prev) => ({ ...prev, [listingId]: 1 }))
       await loadListings()
     }
     setReservingId(null)
@@ -221,6 +228,7 @@ export default function Home() {
         <div className="space-y-3">
           {filteredListings.map((item) => {
             const soldOut = item.quantity_available === 0
+            const selectedQty = Math.min(quantities[item.id] ?? 1, Math.max(item.quantity_available, 1))
             const nearbyInfo = nearbyMap?.get(item.stand_id)
             return (
               <div
@@ -241,13 +249,42 @@ export default function Home() {
                     </p>
                   )}
                 </div>
-                <button
-                  onClick={() => handleReserve(item.id)}
-                  disabled={soldOut || reservingId === item.id}
-                  className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
-                >
-                  {reservingId === item.id ? 'Holding...' : soldOut ? 'Sold Out' : 'Reserve 1'}
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {!soldOut && item.quantity_available > 1 && (
+                    <div className="flex items-center rounded-lg border border-stone-300 bg-stone-50">
+                      <button
+                        type="button"
+                        onClick={() => setItemQty(item.id, selectedQty - 1, item.quantity_available)}
+                        disabled={selectedQty <= 1}
+                        className="px-2 py-1.5 text-sm font-bold text-stone-700 disabled:opacity-30"
+                      >
+                        -
+                      </button>
+                      <span className="w-6 text-center text-xs font-semibold">
+                        {selectedQty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setItemQty(item.id, selectedQty + 1, item.quantity_available)}
+                        disabled={selectedQty >= item.quantity_available}
+                        className="px-2 py-1.5 text-sm font-bold text-stone-700 disabled:opacity-30"
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => handleReserve(item.id, selectedQty)}
+                    disabled={soldOut || reservingId === item.id}
+                    className="shrink-0 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
+                  >
+                    {reservingId === item.id
+                      ? "Holding..."
+                      : soldOut
+                        ? "Sold Out"
+                        : `Reserve ${selectedQty}`}
+                  </button>
+                </div>
               </div>
             )
           })}
