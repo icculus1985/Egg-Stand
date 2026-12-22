@@ -5,6 +5,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import MyActiveHolds from '@/components/MyActiveHolds'
 import RadiusSearchBar, { type RadiusSearchState } from '@/components/RadiusSearchBar'
 
 const NearbyStandsMap = dynamic(() => import('@/components/NearbyStandsMap'), {
@@ -56,6 +57,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+  const [holdsRefreshKey, setHoldsRefreshKey] = useState(0)
 
   async function loadListings() {
     const supabase = createClient()
@@ -95,6 +97,7 @@ export default function Home() {
     if (error) setError(error.message)
     else {
       setConfirmation(data as Confirmation)
+      setHoldsRefreshKey((k) => k + 1)
       await loadListings()
     }
     setReservingId(null)
@@ -133,6 +136,8 @@ export default function Home() {
         </header>
 
         <AuthBar />
+
+        <MyActiveHolds refreshKey={holdsRefreshKey} onCancelled={loadListings} />
 
         <RadiusSearchBar onResults={setRadiusState} />
 
