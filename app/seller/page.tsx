@@ -55,6 +55,7 @@ export default function SellerPage() {
   const [uploadingNewPhoto, setUploadingNewPhoto] = useState(false)
   const [saving, setSaving] = useState(false)
   const [togglingOpen, setTogglingOpen] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const handleUserChange = useCallback((nextUser: User | null) => {
     setUser(nextUser)
@@ -183,6 +184,18 @@ export default function SellerPage() {
     }
   }
 
+  async function handleCopyStandLink() {
+    if (!stand) return
+    const url = `${window.location.origin}/stand/${stand.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopiedLink(true)
+      setTimeout(() => setCopiedLink(false), 2000)
+    } catch {
+      window.prompt("Copy your stand link:", url)
+    }
+  }
+
   async function handleToggleOpen() {
     if (!stand) return
     const nextOpen = stand.is_open === false ? true : false
@@ -303,6 +316,34 @@ export default function SellerPage() {
                   ? "Reopen Stand"
                   : "Close Stand"}
               </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white p-4 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-stone-900">
+                  Share Your Stand
+                </p>
+                <p className="truncate text-xs text-stone-500">
+                  Post on Facebook or Nextdoor so neighbors can see what&apos;s in stock
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={`/stand/${stand.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Preview
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyStandLink}
+                  className="rounded-lg bg-[#2F5233] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#244027]"
+                >
+                  {copiedLink ? "Copied!" : "Copy Link"}
+                </button>
+              </div>
             </div>
 
             <StandSettingsCard stand={stand} onUpdated={() => loadData(user)} />
