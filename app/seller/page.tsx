@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import InventoryItemRow from '@/components/InventoryItemRow'
 import CreateStandForm from '@/components/CreateStandForm'
 import StandLocationCard from '@/components/StandLocationCard'
 import type { User } from '@supabase/supabase-js'
@@ -86,6 +87,7 @@ export default function SellerPage() {
         .from('listings')
         .select('id, title, category, unit, price_cents, quantity_available')
         .eq('stand_id', standData.id)
+        .eq('is_active', true)
         .order('title'),
       supabase
         .from('reservations')
@@ -255,32 +257,12 @@ export default function SellerPage() {
             <section className="space-y-2">
               <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">Inventory</h2>
               {listings.map((item) => (
-                <div
+                <InventoryItemRow
                   key={item.id}
-                  className="flex items-center justify-between rounded-xl border border-stone-200 bg-white p-4"
-                >
-                  <div>
-                    <p className="font-semibold">{item.title}</p>
-                    <p className="text-xs text-stone-500">
-                      ${(item.price_cents / 100).toFixed(2)} / {item.unit}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => adjustStock(item.id, item.quantity_available - 1)}
-                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
-                    >
-                      -
-                    </button>
-                    <span className="w-6 text-center font-semibold">{item.quantity_available}</span>
-                    <button
-                      onClick={() => adjustStock(item.id, item.quantity_available + 1)}
-                      className="h-8 w-8 rounded-lg border border-stone-300 font-bold"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+                  item={item}
+                  onAdjustStock={adjustStock}
+                  onUpdated={() => loadData(user)}
+                />
               ))}
             </section>
 
