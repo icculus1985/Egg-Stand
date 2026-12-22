@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
+import { getCategoryMeta } from '@/lib/categories'
 
 export type SellerListing = {
   id: string
@@ -187,6 +188,15 @@ export default function InventoryItemRow({
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4">
       <div className="min-w-0">
+        {(() => {
+          const cat = getCategoryMeta(item.category)
+          return (
+            <span className={`mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cat.badgeClass}`}>
+              <span>{cat.icon}</span>
+              <span>{cat.label}</span>
+            </span>
+          )
+        })()}
         <p className="truncate font-semibold">{item.title}</p>
         <div className="flex items-center gap-2 text-xs text-stone-500">
           <span>
