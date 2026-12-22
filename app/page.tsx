@@ -62,6 +62,21 @@ export default function Home() {
   const [standsMap, setStandsMap] = useState<Record<string, { name: string; image_url?: string | null }>>({})
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [holdsRefreshKey, setHoldsRefreshKey] = useState(0)
+  const [availableCategories, setAvailableCategories] = useState<string[]>([])
+
+  useEffect(() => {
+    if (selectedCategory === "all") {
+      setAvailableCategories(Array.from(new Set(listings.map((item) => item.category))))
+    }
+  }, [listings, selectedCategory])
+
+  const visibleCategories = CATEGORIES.filter(
+    (c) =>
+      c.value === "all" ||
+      c.value === selectedCategory ||
+      availableCategories.includes(c.value) ||
+      listings.some((item) => item.category === c.value)
+  )
 
   async function loadListings() {
     const supabase = createClient()
@@ -175,7 +190,7 @@ export default function Home() {
         )}
 
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.value}
               onClick={() => setSelectedCategory(cat.value)}
