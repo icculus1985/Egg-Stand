@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import RadiusSearchBar, { type NearbyStand } from '@/components/RadiusSearchBar'
 
 type Listing = {
   id: string
+  stand_id: string
   title: string
   category: string
   unit: string
@@ -39,6 +41,7 @@ const CATEGORIES = [
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([])
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [nearbyStands, setNearbyStands] = useState<NearbyStand[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
@@ -48,7 +51,7 @@ export default function Home() {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('listings')
-      .select('id, title, category, unit, price_cents, quantity_available')
+      .select('id, stand_id, title, category, unit, price_cents, quantity_available')
       .eq('is_active', true)
       .order('title')
 
@@ -87,10 +90,21 @@ export default function Home() {
     setReservingId(null)
   }
 
-  const filteredListings =
-    selectedCategory === 'all'
-      ? listings
-      : listings.filter((item) => item.category === selectedCategory)
+  const nearbyMap = nearbyStands
+    ? new Map(nearbyStands.map((s) => [s.id, s]))
+    : null
+
+  const filteredListings = listings
+    .filter((item) =>
+      selectedCategory === 'all' ? true : item.category === selectedCategory
+    )
+    .filter((item) => (nearbyMap ? nearbyMap.has(item.stand_id) : true))
+    .sort((a, b) => {
+      if (!nearbyMap) return 0
+      const distA = nearbyMap.get(a.stand_id)?.distance_miles ?? Infinity
+      const distB = nearbyMap.get(b.stand_id)?.distance_miles ?? Infinity
+      return distA - distB
+    })
 
   return (
     <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
@@ -109,6 +123,8 @@ export default function Home() {
         </header>
 
         <AuthBar />
+
+        <RadiusSearchBar onResults={setNearbyStands} />
 
         <div className="flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (
@@ -173,13 +189,16 @@ export default function Home() {
 
         {!loading && filteredListings.length === 0 && (
           <div className="rounded-xl border border-dashed border-stone-300 bg-white/60 p-6 text-center text-sm text-stone-500">
-            No items listed in this category right now.
+            {nearbyMap
+              ? 'No items found within this radius right now.'
+              : 'No items listed in this category right now.'}
           </div>
         )}
 
         <div className="space-y-3">
           {filteredListings.map((item) => {
             const soldOut = item.quantity_available === 0
+            const nearbyInfo = nearbyMap?.get(item.stand_id)
             return (
               <div
                 key={item.id}
@@ -193,6 +212,11 @@ export default function Home() {
                       {soldOut ? 'Sold out' : `${item.quantity_available} left`}
                     </span>
                   </p>
+                  {nearbyInfo && (
+                    <p className="mt-0.5 text-xs font-medium text-emerald-700">
+                      {nearbyInfo.name} · {nearbyInfo.distance_miles} mi away
+                    </p>
+                  )}
                 </div>
                 <button
                   onClick={() => handleReserve(item.id)}
