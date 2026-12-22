@@ -336,6 +336,14 @@ export default function SellerPage() {
                 >
                   Preview
                 </a>
+                <a
+                  href={`/stand/${stand.id}/poster`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  QR Poster
+                </a>
                 <button
                   type="button"
                   onClick={handleCopyStandLink}
