@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import StandLocationCard from '@/components/StandLocationCard'
 import type { User } from '@supabase/supabase-js'
 
 type Stand = { id: string; name: string }
@@ -211,6 +212,8 @@ export default function SellerPage() {
           </div>
         ) : (
           <>
+            <StandLocationCard standId={stand.id} />
+
             <section className="space-y-2">
               <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
                 Pending Pickups ({reservations.length})
