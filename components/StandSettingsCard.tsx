@@ -130,13 +130,43 @@ export default function StandSettingsCard({
 
       {!editing ? (
         <div className="overflow-hidden rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
-          {stand.image_url && (
-            <img
-              src={stand.image_url}
-              alt={stand.name}
-              className="h-36 w-full object-cover"
-            />
+          {stand.image_url ? (
+            <div className="relative">
+              <img
+                src={stand.image_url}
+                alt={stand.name}
+                className="h-40 w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setStatus(null)
+                  setEditing(true)
+                }}
+                className="absolute bottom-2.5 right-2.5 rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/75"
+              >
+                Change photo
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setStatus(null)
+                setEditing(true)
+              }}
+              className="flex w-full flex-col items-center justify-center gap-1 border-b border-dashed border-amber-900/20 bg-[#FAF7F2]/70 px-4 py-6 text-center transition hover:bg-[#FAF7F2]"
+            >
+              <span className="text-xl">📷</span>
+              <span className="text-xs font-semibold text-[#2F5233]">
+                Add a stand cover photo
+              </span>
+              <span className="text-[11px] text-stone-500">
+                Helps neighbors spot your stand or cooler
+              </span>
+            </button>
           )}
+
           <div className="space-y-1.5 p-4 text-sm">
             <p className="font-semibold text-stone-900">{stand.name}</p>
             <p className="text-xs text-stone-600">
