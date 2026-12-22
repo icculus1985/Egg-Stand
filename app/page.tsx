@@ -59,7 +59,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
-  const [standsMap, setStandsMap] = useState<Record<string, { name: string; image_url?: string | null }>>({})
+  const [standsMap, setStandsMap] = useState<Record<string, { name: string; image_url?: string | null; is_open?: boolean }>>({})
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [holdsRefreshKey, setHoldsRefreshKey] = useState(0)
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
@@ -108,12 +108,12 @@ export default function Home() {
     const supabase = createClient()
     supabase
       .from("stands")
-      .select("id, name, image_url")
+      .select("id, name, image_url, is_open")
       .then(({ data }) => {
         if (!data) return
-        const map: Record<string, { name: string; image_url?: string | null }> = {}
+        const map: Record<string, { name: string; image_url?: string | null; is_open?: boolean }> = {}
         for (const s of data) {
-          map[s.id] = { name: s.name, image_url: s.image_url }
+          map[s.id] = { name: s.name, image_url: s.image_url, is_open: s.is_open }
         }
         setStandsMap(map)
       })

@@ -53,6 +53,7 @@ export default function SellerPage() {
   const [newImageUrl, setNewImageUrl] = useState<string | null>(null)
   const [uploadingNewPhoto, setUploadingNewPhoto] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [togglingOpen, setTogglingOpen] = useState(false)
 
   const handleUserChange = useCallback((nextUser: User | null) => {
     setUser(nextUser)
@@ -78,7 +79,7 @@ export default function SellerPage() {
 
     const { data: standData, error: standErr } = await supabase
       .from('stands')
-      .select('id, name, exact_address, pickup_instructions, payment_methods, venmo_handle, image_url')
+      .select('id, name, exact_address, pickup_instructions, payment_methods, venmo_handle, image_url, is_open')
       .eq('owner_id', currentUser.id)
       .maybeSingle()
 
@@ -181,6 +182,23 @@ export default function SellerPage() {
     }
   }
 
+  async function handleToggleOpen() {
+    if (!stand) return
+    const nextOpen = stand.is_open === false ? true : false
+    setTogglingOpen(true)
+    const supabase = createClient()
+    const { error: rpcErr } = await supabase.rpc("toggle_my_stand_open", {
+      p_stand_id: stand.id,
+      p_is_open: nextOpen,
+    })
+    if (rpcErr) {
+      alert(rpcErr.message)
+    } else {
+      setStand({ ...stand, is_open: nextOpen })
+    }
+    setTogglingOpen(false)
+  }
+
   async function handleAddItem(e: React.FormEvent) {
     e.preventDefault()
     if (!stand) return
@@ -242,6 +260,48 @@ export default function SellerPage() {
           <CreateStandForm onCreated={() => loadData(user)} />
         ) : (
           <>
+            <div
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 shadow-[0_2px_8px_rgba(45,35,20,0.04)] ${
+                stand.is_open === false
+                  ? "border-amber-900/15 bg-stone-100"
+                  : "border-[#2F5233]/20 bg-white"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                    stand.is_open === false ? "bg-stone-400" : "bg-emerald-500"
+                  }`}
+                />
+                <div>
+                  <p className="text-sm font-semibold text-stone-900">
+                    {stand.is_open === false ? "Stand is Closed" : "Stand is Open"}
+                  </p>
+                  <p className="text-xs text-stone-500">
+                    {stand.is_open === false
+                      ? "Hidden from neighbors until you reopen"
+                      : "Visible to neighbors in the Buyer View"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleOpen}
+                disabled={togglingOpen}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                  stand.is_open === false
+                    ? "bg-[#2F5233] text-white hover:bg-[#244027]"
+                    : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+                }`}
+              >
+                {togglingOpen
+                  ? "Updating..."
+                  : stand.is_open === false
+                  ? "Reopen Stand"
+                  : "Close Stand"}
+              </button>
+            </div>
+
             <StandSettingsCard stand={stand} onUpdated={() => loadData(user)} />
 
             <StandLocationCard standId={stand.id} />

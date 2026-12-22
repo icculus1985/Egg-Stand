@@ -12,6 +12,7 @@ export type StandDetails = {
   payment_methods: string[]
   venmo_handle: string | null
   image_url?: string | null
+  is_open?: boolean
 }
 
 const PAYMENT_OPTIONS = [
