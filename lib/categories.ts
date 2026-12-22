@@ -12,7 +12,7 @@ const CATEGORY_MAP: Record<string, CategoryMeta> = {
   },
   baked_goods: {
     label: 'Baked Goods',
-    icon: '🥧',
+    icon: '🍞',
     badgeClass: 'bg-orange-50 text-orange-900 border-orange-200/80',
   },
   produce: {
