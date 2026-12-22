@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { getCategoryMeta } from '@/lib/categories'
+import { uploadStandPhoto } from '@/lib/uploadPhoto'
 
 export type SellerListing = {
   id: string
@@ -11,6 +12,7 @@ export type SellerListing = {
   unit: string
   price_cents: number
   quantity_available: number
+  image_url?: string | null
 }
 
 const CATEGORIES = [
@@ -34,9 +36,26 @@ export default function InventoryItemRow({
   const [category, setCategory] = useState(item.category)
   const [unit, setUnit] = useState(item.unit)
   const [price, setPrice] = useState((item.price_cents / 100).toFixed(2))
+  const [imageUrl, setImageUrl] = useState<string | null>(item.image_url ?? null)
+  const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setError(null)
+    try {
+      const publicUrl = await uploadStandPhoto(file)
+      setImageUrl(publicUrl)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Photo upload failed.')
+    } finally {
+      setUploading(false)
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -51,6 +70,7 @@ export default function InventoryItemRow({
         category,
         unit: unit.trim(),
         price_cents: Math.round(parseFloat(price) * 100),
+        image_url: imageUrl,
       })
       .eq('id', item.id)
 
@@ -81,6 +101,8 @@ export default function InventoryItemRow({
       onUpdated()
     }
   }
+
+  const cat = getCategoryMeta(item.category)
 
   if (editing) {
     return (
@@ -131,6 +153,44 @@ export default function InventoryItemRow({
           />
         </div>
 
+        <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-[#FAF7F2] p-2.5">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={title}
+              className="h-12 w-12 shrink-0 rounded-lg object-cover"
+            />
+          ) : (
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-stone-200/70 text-lg">
+              {cat.icon}
+            </div>
+          )}
+          <div className="min-w-0 flex-1 space-y-1">
+            <label className="block text-xs font-semibold text-stone-700">
+              Item Photo (optional)
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              disabled={uploading}
+              className="block w-full text-xs text-stone-600 file:mr-2 file:rounded-md file:border-0 file:bg-stone-200 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-stone-700"
+            />
+            {uploading && (
+              <p className="text-[11px] text-stone-500">Uploading photo...</p>
+            )}
+            {imageUrl && !uploading && (
+              <button
+                type="button"
+                onClick={() => setImageUrl(null)}
+                className="text-[11px] font-medium text-red-600 hover:underline"
+              >
+                Remove photo
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-2 pt-1">
           {confirmRemove ? (
             <div className="flex items-center gap-1.5">
@@ -166,6 +226,7 @@ export default function InventoryItemRow({
               onClick={() => {
                 setEditing(false)
                 setConfirmRemove(false)
+                setImageUrl(item.image_url ?? null)
                 setError(null)
               }}
               className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700"
@@ -174,8 +235,8 @@ export default function InventoryItemRow({
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              disabled={saving || uploading}
+              className="rounded-lg bg-[#2F5233] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#244027] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save'}
             </button>
@@ -186,30 +247,36 @@ export default function InventoryItemRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4">
-      <div className="min-w-0">
-        {(() => {
-          const cat = getCategoryMeta(item.category)
-          return (
-            <span className={`mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cat.badgeClass}`}>
-              <span>{cat.icon}</span>
-              <span>{cat.label}</span>
-            </span>
-          )
-        })()}
-        <p className="truncate font-semibold">{item.title}</p>
-        <div className="flex items-center gap-2 text-xs text-stone-500">
-          <span>
-            ${(item.price_cents / 100).toFixed(2)} / {item.unit}
-          </span>
-          <span>·</span>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="font-medium text-[#2F5233] hover:underline"
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white p-4 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
+      <div className="flex min-w-0 items-center gap-3">
+        {item.image_url && (
+          <img
+            src={item.image_url}
+            alt={item.title}
+            className="h-12 w-12 shrink-0 rounded-lg object-cover"
+          />
+        )}
+        <div className="min-w-0">
+          <span
+            className={`mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cat.badgeClass}`}
           >
-            Edit
-          </button>
+            <span>{cat.icon}</span>
+            <span>{cat.label}</span>
+          </span>
+          <p className="truncate font-semibold">{item.title}</p>
+          <div className="flex items-center gap-2 text-xs text-stone-500">
+            <span>
+              ${(item.price_cents / 100).toFixed(2)} / {item.unit}
+            </span>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="font-medium text-[#2F5233] hover:underline"
+            >
+              Edit
+            </button>
+          </div>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

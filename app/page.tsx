@@ -26,6 +26,7 @@ type Listing = {
   unit: string
   price_cents: number
   quantity_available: number
+  image_url?: string | null
 }
 
 type Confirmation = {
@@ -65,7 +66,7 @@ export default function Home() {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('listings')
-      .select('id, stand_id, title, category, unit, price_cents, quantity_available')
+      .select('id, stand_id, title, category, unit, price_cents, quantity_available, image_url')
       .eq('is_active', true)
       .order('title')
 
@@ -237,7 +238,14 @@ export default function Home() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 shadow-sm"
               >
                 <div>
-                  {(() => {
+                  {item.image_url && (
+                      <img
+                        src={item.image_url}
+                        alt={item.title}
+                        className="mb-2 h-36 w-full rounded-xl object-cover"
+                      />
+                    )}
+                    {(() => {
                       const cat = getCategoryMeta(item.category)
                       return (
                         <span className={`mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cat.badgeClass}`}>

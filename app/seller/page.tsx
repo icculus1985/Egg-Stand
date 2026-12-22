@@ -95,7 +95,7 @@ export default function SellerPage() {
     const [listingsRes, reservationsRes] = await Promise.all([
       supabase
         .from('listings')
-        .select('id, title, category, unit, price_cents, quantity_available')
+        .select('id, title, category, unit, price_cents, quantity_available, image_url')
         .eq('stand_id', standData.id)
         .eq('is_active', true)
         .order('title'),
