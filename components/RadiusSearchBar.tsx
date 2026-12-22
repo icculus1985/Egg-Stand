@@ -8,6 +8,14 @@ export type NearbyStand = {
   name: string
   distance_miles: number
   available_count: number
+  approx_lat: number | null
+  approx_lng: number | null
+}
+
+export type RadiusSearchState = {
+  stands: NearbyStand[]
+  center: { lat: number; lng: number }
+  radiusMiles: number
 }
 
 const RADII = [5, 10, 15, 25]
@@ -15,7 +23,7 @@ const RADII = [5, 10, 15, 25]
 export default function RadiusSearchBar({
   onResults,
 }: {
-  onResults: (stands: NearbyStand[] | null) => void
+  onResults: (state: RadiusSearchState | null) => void
 }) {
   const [radius, setRadius] = useState(10)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -36,7 +44,11 @@ export default function RadiusSearchBar({
       setError(rpcError.message)
       onResults(null)
     } else {
-      onResults((data as NearbyStand[]) ?? [])
+      onResults({
+        stands: (data as NearbyStand[]) ?? [],
+        center: { lat, lng },
+        radiusMiles: miles,
+      })
     }
     setLoading(false)
   }

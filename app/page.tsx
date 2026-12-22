@@ -2,9 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
-import RadiusSearchBar, { type NearbyStand } from '@/components/RadiusSearchBar'
+import RadiusSearchBar, { type RadiusSearchState } from '@/components/RadiusSearchBar'
+
+const NearbyStandsMap = dynamic(() => import('@/components/NearbyStandsMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-64 items-center justify-center rounded-xl border border-stone-200 bg-white text-sm text-stone-400">
+      Loading map...
+    </div>
+  ),
+})
 
 type Listing = {
   id: string
@@ -41,7 +51,7 @@ const CATEGORIES = [
 export default function Home() {
   const [listings, setListings] = useState<Listing[]>([])
   const [selectedCategory, setSelectedCategory] = useState('all')
-  const [nearbyStands, setNearbyStands] = useState<NearbyStand[] | null>(null)
+  const [radiusState, setRadiusState] = useState<RadiusSearchState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [reservingId, setReservingId] = useState<string | null>(null)
@@ -90,8 +100,8 @@ export default function Home() {
     setReservingId(null)
   }
 
-  const nearbyMap = nearbyStands
-    ? new Map(nearbyStands.map((s) => [s.id, s]))
+  const nearbyMap = radiusState
+    ? new Map(radiusState.stands.map((s) => [s.id, s]))
     : null
 
   const filteredListings = listings
@@ -124,7 +134,15 @@ export default function Home() {
 
         <AuthBar />
 
-        <RadiusSearchBar onResults={setNearbyStands} />
+        <RadiusSearchBar onResults={setRadiusState} />
+
+        {radiusState && (
+          <NearbyStandsMap
+            center={radiusState.center}
+            radiusMiles={radiusState.radiusMiles}
+            stands={radiusState.stands}
+          />
+        )}
 
         <div className="flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map((cat) => (
