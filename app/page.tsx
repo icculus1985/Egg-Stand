@@ -5,6 +5,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
+import { getCategoryMeta } from '@/lib/categories'
 import MyActiveHolds from '@/components/MyActiveHolds'
 import RadiusSearchBar, { type RadiusSearchState } from '@/components/RadiusSearchBar'
 
@@ -236,7 +237,16 @@ export default function Home() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 shadow-sm"
               >
                 <div>
-                  <h2 className="font-semibold">{item.title}</h2>
+                  {(() => {
+                      const cat = getCategoryMeta(item.category)
+                      return (
+                        <span className={`mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${cat.badgeClass}`}>
+                          <span>{cat.icon}</span>
+                          <span>{cat.label}</span>
+                        </span>
+                      )
+                    })()}
+                    <h2 className="font-semibold">{item.title}</h2>
                   <p className="text-sm text-stone-500">
                     ${(item.price_cents / 100).toFixed(2)} / {item.unit} ·{' '}
                     <span className={soldOut ? 'font-medium text-red-600' : 'font-medium text-[#2F5233]'}>
