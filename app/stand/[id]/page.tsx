@@ -24,6 +24,18 @@ type Listing = {
   description?: string | null
 }
 
+type ReservationConfirmation = {
+  reservation_id: string
+  stand_name: string
+  exact_address: string
+  pickup_instructions: string
+  payment_methods: string[]
+  venmo_handle: string | null
+  expires_at: string
+  quantity: number
+  item_title: string
+}
+
 function PublicStandContent() {
   const params = useParams()
   const standId = typeof params?.id === 'string' ? params.id : ''
@@ -33,38 +45,74 @@ function PublicStandContent() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
-  useEffect(() => {
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [reservingId, setReservingId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmation, setConfirmation] = useState<ReservationConfirmation | null>(null)
+
+  async function loadStandAndListings() {
     if (!standId) return
+    setLoading(true)
     const supabase = createClient()
 
-    async function load() {
-      setLoading(true)
-      const { data: standData, error: standErr } = await supabase
-        .from('stands')
-        .select('id, name, payment_methods, image_url, is_open')
-        .eq('id', standId)
-        .single()
+    const { data: standData, error: standErr } = await supabase
+      .from('stands')
+      .select('id, name, payment_methods, image_url, is_open')
+      .eq('id', standId)
+      .single()
 
-      if (standErr || !standData) {
-        setNotFound(true)
-        setLoading(false)
-        return
-      }
-
-      setStand(standData)
-
-      const { data: itemsData } = await supabase
-        .from('listings')
-        .select('id, title, category, unit, price_cents, quantity_available, image_url, description')
-        .eq('stand_id', standId)
-        .order('created_at', { ascending: false })
-
-      setListings(itemsData ?? [])
+    if (standErr || !standData) {
+      setNotFound(true)
       setLoading(false)
+      return
     }
 
-    load()
+    setStand(standData)
+
+    const { data: itemsData } = await supabase
+      .from('listings')
+      .select('id, title, category, unit, price_cents, quantity_available, image_url, description')
+      .eq('stand_id', standId)
+      .order('created_at', { ascending: false })
+
+    setListings(itemsData ?? [])
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    loadStandAndListings()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [standId])
+
+  function setItemQty(listingId: string, nextQty: number, maxQty: number) {
+    const clamped = Math.max(1, Math.min(nextQty, Math.max(maxQty, 1)))
+    setQuantities((prev) => ({ ...prev, [listingId]: clamped }))
+  }
+
+  async function handleReserve(item: Listing, quantity: number) {
+    setReservingId(item.id)
+    setError(null)
+    const supabase = createClient()
+    const { data, error: rpcErr } = await supabase.rpc('reserve_listing', {
+      p_listing_id: item.id,
+      p_quantity: quantity,
+    })
+
+    if (rpcErr) {
+      setError(rpcErr.message)
+    } else if (data) {
+      const row = Array.isArray(data) ? data[0] : data
+      if (row) {
+        setConfirmation({
+          ...row,
+          quantity,
+          item_title: item.title,
+        })
+      }
+      await loadStandAndListings()
+    }
+    setReservingId(null)
+  }
 
   if (loading) {
     return (
@@ -137,6 +185,44 @@ function PublicStandContent() {
           </div>
         </div>
 
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {confirmation && (
+          <section className="space-y-2 rounded-2xl border-2 border-[#2F5233]/40 bg-[#F2F7F2] p-4 shadow-sm">
+            <div className="flex items-start justify-between">
+              <h2 className="text-lg font-bold text-emerald-900">Reserved!</h2>
+              <button
+                type="button"
+                onClick={() => setConfirmation(null)}
+                className="text-xs font-medium text-[#2F5233] underline"
+              >
+                Dismiss
+              </button>
+            </div>
+            <p className="text-sm text-stone-800">
+              <strong>{confirmation.quantity}×</strong> {confirmation.item_title} at{' '}
+              <strong>{confirmation.stand_name}</strong>
+            </p>
+            <p className="text-sm text-stone-800">
+              <strong>Pickup address:</strong> {confirmation.exact_address}
+            </p>
+            <p className="text-sm text-stone-700">
+              <strong>Instructions:</strong> {confirmation.pickup_instructions}
+            </p>
+            <p className="text-xs text-stone-600">
+              Payment: {(confirmation.payment_methods ?? ['cash']).join(', ')}
+              {confirmation.venmo_handle ? ` · Venmo ${confirmation.venmo_handle}` : ''}
+            </p>
+            <p className="text-xs text-stone-500">
+              Hold expires: {new Date(confirmation.expires_at).toLocaleTimeString()}
+            </p>
+          </section>
+        )}
+
         {isClosed ? (
           <div className="rounded-xl border border-amber-900/10 bg-white p-6 text-center text-sm text-stone-600">
             This stand is currently closed. Check back soon!
@@ -152,6 +238,10 @@ function PublicStandContent() {
             </h2>
             {listings.map((item) => {
               const soldOut = item.quantity_available === 0
+              const selectedQty = Math.min(
+                quantities[item.id] ?? 1,
+                Math.max(item.quantity_available, 1)
+              )
               return (
                 <div
                   key={item.id}
@@ -183,29 +273,63 @@ function PublicStandContent() {
                         {item.description}
                       </p>
                     )}
-                    <p className="mt-1.5 text-xs font-medium text-stone-500">
-                      {soldOut
-                        ? 'Sold out'
-                        : `${item.quantity_available} ${item.unit} available`}
-                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-stone-500">
+                        {soldOut
+                          ? 'Sold out'
+                          : `${item.quantity_available} ${item.unit} available`}
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        {!soldOut && item.quantity_available > 1 && (
+                          <div className="flex items-center rounded-lg border border-stone-300">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setItemQty(item.id, selectedQty - 1, item.quantity_available)
+                              }
+                              className="px-2 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                            >
+                              -
+                            </button>
+                            <span className="px-2 text-xs font-semibold text-stone-900">
+                              {selectedQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setItemQty(item.id, selectedQty + 1, item.quantity_available)
+                              }
+                              className="px-2 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleReserve(item, selectedQty)}
+                          disabled={soldOut || reservingId === item.id}
+                          className="rounded-xl bg-[#2F5233] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#244027] active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
+                        >
+                          {reservingId === item.id
+                            ? 'Holding...'
+                            : soldOut
+                              ? 'Sold Out'
+                              : `Reserve ${selectedQty}`}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )
             })}
-
-            <Link
-              href="/"
-              className="block w-full rounded-xl bg-[#2F5233] py-3 text-center text-sm font-semibold text-white hover:bg-[#244027]"
-            >
-              Reserve on Egg Stand
-            </Link>
           </div>
         )}
       </div>
     </main>
   )
 }
-
 
 export default function PublicStandPage() {
   return (
