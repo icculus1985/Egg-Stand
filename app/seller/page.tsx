@@ -51,6 +51,15 @@ export default function SellerPage() {
   const [qty, setQty] = useState('6')
   const [saving, setSaving] = useState(false)
 
+  const handleUserChange = useCallback((nextUser: User | null) => {
+    setUser(nextUser)
+    if (!nextUser) {
+      setStand(null)
+      setListings([])
+      setReservations([])
+    }
+  }, [])
+
   const loadData = useCallback(async (currentUser: User | null) => {
     if (!currentUser) {
       setStand(null)
@@ -196,16 +205,7 @@ export default function SellerPage() {
           </Link>
         </header>
 
-        <AuthBar
-          onUserChange={(nextUser) => {
-            setUser(nextUser)
-            if (!nextUser) {
-              setStand(null)
-              setListings([])
-              setReservations([])
-            }
-          }}
-        />
+        <AuthBar onUserChange={handleUserChange} />
 
         {error && (
           <div className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
