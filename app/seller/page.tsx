@@ -181,7 +181,7 @@ export default function SellerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
+    <main className="min-h-screen bg-[#FAF7F2] p-4 text-stone-900">
       <div className="mx-auto max-w-md space-y-5">
         <header className="flex items-center justify-between pt-2">
           <div>
@@ -232,7 +232,7 @@ export default function SellerPage() {
                 Pending Pickups ({reservations.length})
               </h2>
               {reservations.length === 0 ? (
-                <p className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-500">
+                <p className="rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 text-sm text-stone-500">
                   No pending pickups right now.
                 </p>
               ) : (
@@ -250,7 +250,7 @@ export default function SellerPage() {
                     <div className="flex gap-2 pt-1">
                       <button
                         onClick={() => markPickedUp(res.id)}
-                        className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white"
+                        className="flex-1 rounded-lg bg-[#2F5233] hover:bg-[#244027] py-2 text-xs font-semibold text-white"
                       >
                         Picked Up
                       </button>
@@ -280,7 +280,7 @@ export default function SellerPage() {
 
             <section className="space-y-2">
               <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">Add New Item</h2>
-              <form onSubmit={handleAddItem} className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+              <form onSubmit={handleAddItem} className="space-y-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4">
                 <input
                   required
                   value={title}
@@ -330,7 +330,7 @@ export default function SellerPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="w-full rounded-xl bg-[#2F5233] hover:bg-[#244027] py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   {saving ? 'Adding...' : 'Add Item'}
                 </button>

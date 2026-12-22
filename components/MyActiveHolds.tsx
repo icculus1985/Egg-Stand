@@ -94,7 +94,7 @@ export default function MyActiveHolds({
       {holds.map((hold) => (
         <div
           key={hold.reservation_id}
-          className="space-y-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm"
+          className="space-y-2 rounded-2xl border-2 border-[#2F5233]/40 bg-[#F2F7F2] p-4 shadow-sm"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm text-emerald-950">

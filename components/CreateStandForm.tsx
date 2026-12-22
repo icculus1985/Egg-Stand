@@ -57,7 +57,7 @@ export default function CreateStandForm({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+    <section className="space-y-3 rounded-2xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-5 shadow-sm">
       <div>
         <h2 className="text-lg font-bold text-stone-900">Create Your Stand</h2>
         <p className="text-xs text-stone-500">
@@ -125,8 +125,8 @@ export default function CreateStandForm({
                   onClick={() => togglePayment(opt.value)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? 'bg-emerald-600 text-white'
-                      : 'border border-stone-300 bg-stone-50 text-stone-700'
+                      ? 'bg-[#2F5233] hover:bg-[#244027] text-white'
+                      : 'border border-stone-300 bg-[#FAF7F2] text-stone-700'
                   }`}
                 >
                   {opt.label}
@@ -153,7 +153,7 @@ export default function CreateStandForm({
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-semibold text-white active:scale-95 disabled:opacity-50"
+          className="w-full rounded-xl bg-[#2F5233] hover:bg-[#244027] py-2.5 text-sm font-semibold text-white active:scale-95 disabled:opacity-50"
         >
           {saving ? 'Creating Stand...' : 'Create Stand'}
         </button>

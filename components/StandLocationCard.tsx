@@ -62,7 +62,7 @@ export default function StandLocationCard({ standId }: { standId: string }) {
       <h2 className="text-sm font-bold uppercase tracking-wide text-stone-500">
         Stand Location
       </h2>
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="space-y-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-stone-800">
@@ -78,7 +78,7 @@ export default function StandLocationCard({ standId }: { standId: string }) {
             type="button"
             onClick={handleUseCurrentLocation}
             disabled={saving}
-            className="shrink-0 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white active:scale-95 disabled:opacity-50"
+            className="shrink-0 rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-2 text-xs font-semibold text-white active:scale-95 disabled:opacity-50"
           >
             {saving ? 'Saving...' : coords ? 'Update Pin' : 'Use Current Location'}
           </button>
@@ -88,7 +88,7 @@ export default function StandLocationCard({ standId }: { standId: string }) {
           Buyers only see a ~0.5 mile shaded area on the map. Your exact address is only shared after they reserve.
         </p>
 
-        {status && <p className="text-xs font-medium text-emerald-700">{status}</p>}
+        {status && <p className="text-xs font-medium text-[#2F5233]">{status}</p>}
         {error && <p className="text-xs text-red-600">{error}</p>}
       </div>
     </section>

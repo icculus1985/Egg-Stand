@@ -100,7 +100,7 @@ export default function StandSettingsCard({
               setStatus(null)
               setEditing(true)
             }}
-            className="text-xs font-semibold text-emerald-700 hover:underline"
+            className="text-xs font-semibold text-[#2F5233] hover:underline"
           >
             Edit
           </button>
@@ -108,7 +108,7 @@ export default function StandSettingsCard({
       </div>
 
       {!editing ? (
-        <div className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-4 text-sm">
+        <div className="space-y-1.5 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 text-sm">
           <p className="font-semibold text-stone-900">{stand.name}</p>
           <p className="text-xs text-stone-600">
             <span className="font-medium text-stone-700">Address:</span>{' '}
@@ -126,7 +126,7 @@ export default function StandSettingsCard({
             {stand.venmo_handle ? ` (${stand.venmo_handle})` : ''}
           </p>
           {status && (
-            <p className="pt-1 text-xs font-medium text-emerald-700">{status}</p>
+            <p className="pt-1 text-xs font-medium text-[#2F5233]">{status}</p>
           )}
         </div>
       ) : (
@@ -188,8 +188,8 @@ export default function StandSettingsCard({
                     onClick={() => togglePayment(opt.value)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       active
-                        ? 'bg-emerald-600 text-white'
-                        : 'border border-stone-300 bg-stone-50 text-stone-700'
+                        ? 'bg-[#2F5233] hover:bg-[#244027] text-white'
+                        : 'border border-stone-300 bg-[#FAF7F2] text-stone-700'
                     }`}
                   >
                     {opt.label}
@@ -224,7 +224,7 @@ export default function StandSettingsCard({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>

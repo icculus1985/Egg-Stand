@@ -91,7 +91,7 @@ export default function RadiusSearchBar({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+    <div className="space-y-2 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
           Distance Filter
@@ -109,7 +109,7 @@ export default function RadiusSearchBar({
             type="button"
             onClick={() => handleLocate(radius)}
             disabled={loading}
-            className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
           >
             {loading ? 'Locating...' : 'Use my location'}
           </button>
@@ -125,8 +125,8 @@ export default function RadiusSearchBar({
             disabled={loading}
             className={`rounded-lg py-1.5 text-xs font-semibold transition ${
               coords && radius === miles
-                ? 'bg-stone-900 text-white'
-                : 'border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                ? 'bg-[#2F5233] hover:bg-[#244027] text-white'
+                : 'border border-stone-200 bg-[#FAF7F2] text-stone-700 hover:bg-stone-100'
             }`}
           >
             {miles} mi

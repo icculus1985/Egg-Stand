@@ -174,7 +174,7 @@ export default function InventoryItemRow({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-[#2F5233] hover:bg-[#244027] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save'}
             </button>
@@ -185,7 +185,7 @@ export default function InventoryItemRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4">
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4">
       <div className="min-w-0">
         <p className="truncate font-semibold">{item.title}</p>
         <div className="flex items-center gap-2 text-xs text-stone-500">
@@ -196,7 +196,7 @@ export default function InventoryItemRow({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="font-medium text-emerald-700 hover:underline"
+            className="font-medium text-[#2F5233] hover:underline"
           >
             Edit
           </button>

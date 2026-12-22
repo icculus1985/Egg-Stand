@@ -1,13 +1,22 @@
-import type { Metadata, Viewport } from 'next'
+import type { Metadata } from 'next'
+import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 
-export const metadata: Metadata = {
-  title: 'Fresh Local Eggs',
-  description: 'Reserve fresh local eggs and farm stand goods, pay at pickup.',
-}
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-fraunces',
+  display: 'swap',
+})
 
-export const viewport: Viewport = {
-  themeColor: '#059669',
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+
+export const metadata: Metadata = {
+  title: 'Local Egg Stand',
+  description: 'Fresh eggs, baked goods, and produce from neighborhood farm stands.',
 }
 
 export default function RootLayout({
@@ -16,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   )

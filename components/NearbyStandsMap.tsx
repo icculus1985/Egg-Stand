@@ -89,7 +89,7 @@ export default function NearbyStandsMap({
   }, [center, radiusMiles, stands])
 
   return (
-    <div className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] shadow-sm">
       <div ref={containerRef} className="h-64 w-full" />
       <p className="border-t border-stone-100 px-3 py-1.5 text-[11px] text-stone-500">
         Shaded circles show general stand areas. Exact pickup address unlocks after reserving.

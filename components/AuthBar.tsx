@@ -57,7 +57,7 @@ export default function AuthBar({ onUserChange }: { onUserChange?: (user: User |
 
   if (user) {
     return (
-      <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-600">
+      <div className="flex items-center justify-between rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] px-3 py-2 text-xs text-stone-600">
         <span className="truncate">
           Signed in as <strong>{user.email}</strong>
         </span>
@@ -69,7 +69,7 @@ export default function AuthBar({ onUserChange }: { onUserChange?: (user: User |
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+    <form onSubmit={handleSubmit} className="space-y-2 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-3">
       <div className="flex gap-2">
         <input
           type="email"
@@ -104,14 +104,14 @@ export default function AuthBar({ onUserChange }: { onUserChange?: (user: User |
         <button
           type="submit"
           disabled={submitting}
-          className="shrink-0 rounded-lg bg-stone-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          className="shrink-0 rounded-lg bg-[#2F5233] hover:bg-[#244027] px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {submitting ? 'Working...' : mode === 'login' ? 'Log in' : 'Sign up'}
         </button>
       </div>
 
       {status && (
-        <p className={`text-xs ${isError ? 'text-red-600' : 'text-emerald-700'}`}>{status}</p>
+        <p className={`text-xs ${isError ? 'text-red-600' : 'text-[#2F5233]'}`}>{status}</p>
       )}
     </form>
   )

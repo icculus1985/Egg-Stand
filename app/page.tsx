@@ -11,7 +11,7 @@ import RadiusSearchBar, { type RadiusSearchState } from '@/components/RadiusSear
 const NearbyStandsMap = dynamic(() => import('@/components/NearbyStandsMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-64 items-center justify-center rounded-xl border border-stone-200 bg-white text-sm text-stone-400">
+    <div className="flex h-64 items-center justify-center rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] text-sm text-stone-400">
       Loading map...
     </div>
   ),
@@ -127,7 +127,7 @@ export default function Home() {
     })
 
   return (
-    <main className="min-h-screen bg-stone-50 p-4 text-stone-900">
+    <main className="min-h-screen bg-[#FAF7F2] p-4 text-stone-900">
       <div className="mx-auto max-w-md space-y-4">
         <header className="flex items-center justify-between pt-2">
           <div>
@@ -163,7 +163,7 @@ export default function Home() {
               onClick={() => setSelectedCategory(cat.value)}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${
                 selectedCategory === cat.value
-                  ? 'bg-stone-900 text-white'
+                  ? 'bg-[#2F5233] hover:bg-[#244027] text-white'
                   : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
               }`}
             >
@@ -173,12 +173,12 @@ export default function Home() {
         </div>
 
         {confirmation && (
-          <section className="space-y-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm">
+          <section className="space-y-2 rounded-2xl border-2 border-[#2F5233]/40 bg-[#F2F7F2] p-4 shadow-sm">
             <div className="flex items-start justify-between">
               <h2 className="text-lg font-bold text-emerald-900">Reserved!</h2>
               <button
                 onClick={() => setConfirmation(null)}
-                className="text-xs font-medium text-emerald-700 underline"
+                className="text-xs font-medium text-[#2F5233] underline"
               >
                 Dismiss
               </button>
@@ -233,25 +233,25 @@ export default function Home() {
             return (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white shadow-[0_2px_8px_rgba(45,35,20,0.04)] p-4 shadow-sm"
               >
                 <div>
                   <h2 className="font-semibold">{item.title}</h2>
                   <p className="text-sm text-stone-500">
                     ${(item.price_cents / 100).toFixed(2)} / {item.unit} ·{' '}
-                    <span className={soldOut ? 'font-medium text-red-600' : 'font-medium text-emerald-700'}>
+                    <span className={soldOut ? 'font-medium text-red-600' : 'font-medium text-[#2F5233]'}>
                       {soldOut ? 'Sold out' : `${item.quantity_available} left`}
                     </span>
                   </p>
                   {nearbyInfo && (
-                    <p className="mt-0.5 text-xs font-medium text-emerald-700">
+                    <p className="mt-0.5 text-xs font-medium text-[#2F5233]">
                       {nearbyInfo.name} · {nearbyInfo.distance_miles} mi away
                     </p>
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {!soldOut && item.quantity_available > 1 && (
-                    <div className="flex items-center rounded-lg border border-stone-300 bg-stone-50">
+                    <div className="flex items-center rounded-lg border border-stone-300 bg-[#FAF7F2]">
                       <button
                         type="button"
                         onClick={() => setItemQty(item.id, selectedQty - 1, item.quantity_available)}
@@ -276,7 +276,7 @@ export default function Home() {
                   <button
                     onClick={() => handleReserve(item.id, selectedQty)}
                     disabled={soldOut || reservingId === item.id}
-                    className="shrink-0 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
+                    className="shrink-0 rounded-xl bg-[#2F5233] hover:bg-[#244027] px-3.5 py-2 text-sm font-semibold text-white active:scale-95 disabled:bg-stone-300 disabled:text-stone-500"
                   >
                     {reservingId === item.id
                       ? "Holding..."
