@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "local Eggs N Produce",
+  title: "Local Eggs N Produce",
   description: "Reserve local eggs, baked goods, and produce for pickup.",
 };
 
