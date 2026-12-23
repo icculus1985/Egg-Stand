@@ -164,7 +164,7 @@ export default function Home() {
       <div className="mx-auto max-w-md space-y-4">
         <header className="flex items-center justify-between pt-2">
           <div>
-            <h1 className="text-2xl font-bold">Fresh Local Eggs</h1>
+            <h1 className="text-2xl font-bold">Porch N Pasture</h1>
             <p className="text-sm text-stone-500">Reserve now, pay at pickup</p>
           </div>
           <Link
