@@ -15,8 +15,20 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Local Eggs N Produce",
-  description: "Reserve local eggs, baked goods, and produce for pickup.",
+  title: {
+    default: "Porch N Pasture",
+    template: "%s | Porch N Pasture",
+  },
+  description:
+    "Reserve local eggs, baked goods, and produce from neighborhood stands on Porch N Pasture.",
+  openGraph: {
+    title: "Porch N Pasture",
+    description:
+      "Reserve local eggs, baked goods, and produce from neighborhood stands on Porch N Pasture.",
+    url: "https://www.porchnpasture.com",
+    siteName: "Porch N Pasture",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -26,9 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
-      <body className="antialiased">
-        {children}
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
