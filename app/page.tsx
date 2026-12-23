@@ -165,7 +165,7 @@ export default function Home() {
         <header className="flex items-center justify-between pt-2">
           <div>
             <h1 className="text-2xl font-bold">Porch N Pasture</h1>
-            <p className="text-sm text-stone-500">Reserve now, pay at pickup — neighborhood farm stands, fresh eggs, baked goods, and produce.</p>
+            <p className="text-sm text-stone-500">Farm-stand goods from down the road.</p>
           </div>
           <Link
             href="/seller"
