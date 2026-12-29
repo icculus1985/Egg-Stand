@@ -2,7 +2,8 @@ import Link from 'next/link'
 
 export const metadata = {
   title: 'Our Mission',
-  description: 'Connecting neighbors directly with fresh, local farm stands—no middlemen, no wasted trips.',
+  description:
+    'Strengthening local food systems by connecting local producers, small farms, homesteaders, and their communities.',
 }
 
 export default function MissionPage() {
@@ -21,48 +22,31 @@ export default function MissionPage() {
             Why We Exist
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-stone-900">
-            Our Mission
+            The Mission
           </h1>
-          <p className="text-lg font-medium leading-relaxed text-stone-700">
-            To make buying directly from neighborhood farm stands as easy as
-            checking your phone—keeping food fresh, money local, and communities
-            connected.
-          </p>
         </header>
 
-        <section className="space-y-4">
-          <div className="rounded-2xl border border-amber-900/10 bg-white p-6 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
-            <h2 className="text-base font-semibold text-stone-900">
-              1. Zero Middlemen
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              When you reserve a dozen eggs, a jar of honey, or fresh garden
-              produce on Porch N Pasture, you&apos;re buying straight from the
-              person who raised or grew it.
-            </p>
-          </div>
+        <section className="space-y-5 rounded-2xl border border-amber-900/10 bg-white p-6 shadow-[0_2px_8px_rgba(45,35,20,0.04)] sm:p-8">
+          <p className="text-base font-medium leading-relaxed text-stone-900">
+            PorchNPasture&apos;s mission is to strengthen local food systems by
+            connecting local producers, small farms, homesteaders, and their
+            communities through one easy-to-use platform.
+          </p>
 
-          <div className="rounded-2xl border border-amber-900/10 bg-white p-6 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
-            <h2 className="text-base font-semibold text-stone-900">
-              2. No More Wasted Drives
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              Real-time stand inventory and instant reservations mean shoppers
-              know what&apos;s actually available before they get in the car, and
-              sellers don&apos;t have to juggle endless messages.
-            </p>
-          </div>
+          <p className="text-sm leading-relaxed text-stone-600 sm:text-base">
+            We aim to simplify the way local products are listed, managed,
+            discovered, and purchased, giving sellers the tools to track
+            inventory, manage expenses, organize farm activities, and grow their
+            operations, while giving buyers a convenient way to discover and
+            reserve fresh, locally made and locally grown products.
+          </p>
 
-          <div className="rounded-2xl border border-amber-900/10 bg-white p-6 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
-            <h2 className="text-base font-semibold text-stone-900">
-              3. Privacy &amp; Trust First
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-              Farm stands are often right at someone&apos;s home. We only show a
-              general neighborhood area on the map and share the exact pickup
-              address once a neighbor places a reservation.
-            </p>
-          </div>
+          <p className="text-sm leading-relaxed text-stone-600 sm:text-base">
+            We&apos;re building more than a marketplace. We&apos;re building a
+            community that supports local producers, encourages
+            self-sufficiency, and makes buying and selling locally easier for
+            everyone.
+          </p>
         </section>
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
