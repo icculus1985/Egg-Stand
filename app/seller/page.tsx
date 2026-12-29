@@ -34,6 +34,8 @@ const CATEGORIES = [
   { value: 'eggs', label: 'Eggs' },
   { value: 'baked_goods', label: 'Baked Goods' },
   { value: 'produce', label: 'Produce' },
+  { value: 'honey', label: 'Honey' },
+  { value: 'pantry', label: 'Pantry Goods' },
   { value: 'meat', label: 'Meat' },
 ]
 

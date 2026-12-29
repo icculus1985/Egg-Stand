@@ -25,6 +25,16 @@ const CATEGORY_MAP: Record<string, CategoryMeta> = {
     icon: '🥩',
     badgeClass: 'bg-rose-50 text-rose-900 border-rose-200/80',
   },
+  honey: {
+    label: 'Honey',
+    icon: '🍯',
+    badgeClass: 'bg-yellow-50 text-yellow-900 border-yellow-200/80',
+  },
+  pantry: {
+    label: 'Pantry Goods',
+    icon: '🫙',
+    badgeClass: 'bg-teal-50 text-teal-900 border-teal-200/80',
+  },
 }
 
 export function getCategoryMeta(category?: string | null): CategoryMeta {
