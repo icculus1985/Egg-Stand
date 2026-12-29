@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import SellerWaitlistCard from '@/components/SellerWaitlistCard'
 import { uploadStandPhoto } from '@/lib/uploadPhoto'
 import AuthBar from '@/components/AuthBar'
 import InventoryItemRow from '@/components/InventoryItemRow'
@@ -319,6 +320,8 @@ export default function SellerPage() {
                   : "Close Stand"}
               </button>
             </div>
+
+            <SellerWaitlistCard standId={stand.id} standName={stand.name} />
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/10 bg-white p-4 shadow-[0_2px_8px_rgba(45,35,20,0.04)]">
               <div className="min-w-0">
