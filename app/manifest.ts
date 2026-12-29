@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Fresh Local Eggs',
-    short_name: 'Egg Stand',
-    description: 'Reserve fresh local eggs and farm stand goods, pay at pickup.',
+    name: 'Porch N Pasture',
+    short_name: 'Porch N Pasture',
+    description: 'Find and reserve fresh local eggs and produce from neighborhood farm stands.',
     start_url: '/',
     display: 'standalone',
     background_color: '#fafaf9',
