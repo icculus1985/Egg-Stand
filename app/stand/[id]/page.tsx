@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
+import StandWaitlistForm from '@/components/StandWaitlistForm'
 
 type Stand = {
   id: string
@@ -231,12 +232,18 @@ function PublicStandContent() {
         )}
 
         {isClosed ? (
-          <div className="rounded-xl border border-amber-900/10 bg-white p-6 text-center text-sm text-stone-600">
-            This stand is currently closed. Check back soon!
+          <div className="space-y-4">
+            <div className="rounded-xl border border-amber-900/10 bg-white p-6 text-center text-sm text-stone-600">
+              This stand is currently closed. Check back soon!
+            </div>
+            <StandWaitlistForm standId={stand.id} standName={stand.name} />
           </div>
         ) : listings.length === 0 ? (
-          <div className="rounded-xl border border-amber-900/10 bg-white p-6 text-center text-sm text-stone-500">
-            No items listed right now.
+          <div className="space-y-4">
+            <div className="rounded-xl border border-amber-900/10 bg-white p-6 text-center text-sm text-stone-500">
+              No items listed right now.
+            </div>
+            <StandWaitlistForm standId={stand.id} standName={stand.name} />
           </div>
         ) : (
           <div className="space-y-3">
