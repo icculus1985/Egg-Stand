@@ -93,6 +93,13 @@ function PublicStandContent() {
     setReservingId(item.id)
     setError(null)
     const supabase = createClient()
+    const { data: authData } = await supabase.auth.getUser()
+    if (!authData?.user) {
+      setError('Please sign in on the home page to reserve items from this stand.')
+      setReservingId(null)
+      return
+    }
+
     const { data, error: rpcErr } = await supabase.rpc('reserve_listing', {
       p_listing_id: item.id,
       p_quantity: quantity,
