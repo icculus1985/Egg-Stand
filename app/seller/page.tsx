@@ -212,6 +212,26 @@ export default function SellerPage() {
       alert(rpcErr.message)
     } else {
       setStand({ ...stand, is_open: nextOpen })
+      if (nextOpen) {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession()
+          const token = sessionData.session?.access_token
+          if (token) {
+            const res = await fetch(`/api/stands/${stand.id}/notify-waitlist`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            if (res.ok) {
+              const result = await res.json()
+              if (result.sent > 0) {
+                alert(`Stand reopened! Notified ${result.sent} waiting neighbor(s).`)
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Failed to notify waitlist:', err)
+        }
+      }
     }
     setTogglingOpen(false)
   }
