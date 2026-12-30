@@ -318,7 +318,7 @@ export default function Home() {
                       {soldOut ? 'Sold out' : `${item.quantity_available} left`}
                     </span>
                     {formatUpdatedAgo(item.updated_at) && (
-                      <span className="text-xs text-stone-400">
+                      <span className="whitespace-nowrap text-xs text-stone-400">
                         {' '}· {formatUpdatedAgo(item.updated_at)}
                       </span>
                     )}
