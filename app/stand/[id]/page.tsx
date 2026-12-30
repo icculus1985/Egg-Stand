@@ -74,7 +74,7 @@ function PublicStandContent() {
       .from('listings')
       .select('id, title, category, unit, price_cents, quantity_available, image_url, description')
       .eq('stand_id', standId)
-      .order('created_at', { ascending: false })
+      .order('updated_at', { ascending: false })
 
     setListings(itemsData ?? [])
     setLoading(false)
