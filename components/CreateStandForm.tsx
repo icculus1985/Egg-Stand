@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 
 const PAYMENT_OPTIONS = [
@@ -19,6 +20,7 @@ export default function CreateStandForm({
   const [instructions, setInstructions] = useState('')
   const [payments, setPayments] = useState<string[]>(['cash'])
   const [venmoHandle, setVenmoHandle] = useState('')
+  const [agreedTerms, setAgreedTerms] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,6 +36,10 @@ export default function CreateStandForm({
     e.preventDefault()
     if (payments.length === 0) {
       setError('Select at least one payment method.')
+      return
+    }
+    if (!agreedTerms) {
+      setError('Please confirm seller compliance and Terms of Service.')
       return
     }
 
@@ -149,6 +155,27 @@ export default function CreateStandForm({
             />
           </div>
         )}
+
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-stone-200 bg-[#FAF7F2] p-3 text-xs text-stone-700">
+          <input
+            type="checkbox"
+            required
+            checked={agreedTerms}
+            onChange={(e) => setAgreedTerms(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-[#2F5233]"
+          />
+          <span>
+            I agree to the{' '}
+            <Link
+              href="/terms"
+              target="_blank"
+              className="font-semibold text-[#2F5233] underline"
+            >
+              Terms of Service
+            </Link>{' '}
+            and confirm my stand complies with applicable Illinois cottage food, egg, and local farm-stand rules.
+          </span>
+        </label>
 
         <button
           type="submit"
