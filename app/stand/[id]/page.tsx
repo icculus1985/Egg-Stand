@@ -57,7 +57,7 @@ function PublicStandContent() {
     const supabase = createClient()
 
     const { data: standData, error: standErr } = await supabase
-      .from('stands')
+      .from('public_stands')
       .select('id, name, payment_methods, image_url, is_open')
       .eq('id', standId)
       .single()

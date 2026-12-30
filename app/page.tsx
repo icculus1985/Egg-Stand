@@ -109,7 +109,7 @@ export default function Home() {
   useEffect(() => {
     const supabase = createClient()
     supabase
-      .from("stands")
+      .from("public_stands")
       .select("id, name, image_url, is_open")
       .then(({ data }) => {
         if (!data) return

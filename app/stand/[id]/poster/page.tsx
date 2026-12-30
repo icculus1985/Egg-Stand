@@ -26,7 +26,7 @@ function PosterContent() {
     const supabase = createClient()
     async function load() {
       const { data } = await supabase
-        .from('stands')
+        .from('public_stands')
         .select('id, name, payment_methods')
         .eq('id', standId)
         .single()
