@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { formatUpdatedAgo } from '@/lib/timeAgo'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase'
 import AuthBar from '@/components/AuthBar'
@@ -27,6 +28,7 @@ type Listing = {
   price_cents: number
   quantity_available: number
   image_url?: string | null
+  updated_at?: string | null
 }
 
 type Confirmation = {
@@ -84,7 +86,7 @@ export default function Home() {
     const supabase = createClient()
     const { data, error } = await supabase
       .from('listings')
-      .select('id, stand_id, title, category, unit, price_cents, quantity_available, image_url')
+      .select('id, stand_id, title, category, unit, price_cents, quantity_available, image_url, updated_at')
       .eq('is_active', true)
       .order('title')
 
@@ -315,6 +317,11 @@ export default function Home() {
                     <span className={soldOut ? 'font-medium text-red-600' : 'font-medium text-[#2F5233]'}>
                       {soldOut ? 'Sold out' : `${item.quantity_available} left`}
                     </span>
+                    {formatUpdatedAgo(item.updated_at) && (
+                      <span className="text-xs text-stone-400">
+                        {' '}· {formatUpdatedAgo(item.updated_at)}
+                      </span>
+                    )}
                   </p>
                   {nearbyInfo && (
                     <p className="mt-0.5 text-xs font-medium text-[#2F5233]">

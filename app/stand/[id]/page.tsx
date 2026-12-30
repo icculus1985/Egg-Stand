@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { formatUpdatedAgo } from '@/lib/timeAgo'
 import { createClient } from '@/lib/supabase'
 import StandWaitlistForm from '@/components/StandWaitlistForm'
 
@@ -23,6 +24,7 @@ type Listing = {
   quantity_available: number
   image_url?: string | null
   description?: string | null
+  updated_at?: string | null
 }
 
 type ReservationConfirmation = {
@@ -72,7 +74,7 @@ function PublicStandContent() {
 
     const { data: itemsData } = await supabase
       .from('listings')
-      .select('id, title, category, unit, price_cents, quantity_available, image_url, description')
+      .select('id, title, category, unit, price_cents, quantity_available, image_url, description, updated_at')
       .eq('stand_id', standId)
       .order('updated_at', { ascending: false })
 
@@ -292,6 +294,11 @@ function PublicStandContent() {
                         {soldOut
                           ? 'Sold out'
                           : `${item.quantity_available} ${item.unit} available`}
+                        {formatUpdatedAgo(item.updated_at) && (
+                          <span className="font-normal text-stone-400">
+                            {' '}· {formatUpdatedAgo(item.updated_at)}
+                          </span>
+                        )}
                       </span>
 
                       <div className="flex items-center gap-2">
