@@ -273,7 +273,10 @@ export default function Home() {
               >
                 <div>
                   {standInfo && (
-                      <div className="mb-2 flex items-center gap-2">
+                      <Link
+                        href={`/stand/${item.stand_id}`}
+                        className="group mb-2 inline-flex items-center gap-2"
+                      >
                         {standInfo.image_url ? (
                           <img
                             src={standInfo.image_url}
@@ -281,14 +284,14 @@ export default function Home() {
                             className="h-7 w-7 shrink-0 rounded-full border border-amber-900/15 object-cover"
                           />
                         ) : (
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] text-xs border border-amber-900/15">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-amber-900/15 bg-[#FAF7F2] text-xs">
                             🏡
                           </span>
                         )}
-                        <span className="truncate text-xs font-semibold text-stone-600">
-                          {standInfo.name}
+                        <span className="truncate text-xs font-semibold text-stone-600 group-hover:text-[#2F5233] group-hover:underline">
+                          {standInfo.name} →
                         </span>
-                      </div>
+                      </Link>
                     )}
                     {item.image_url && (
                       <img
