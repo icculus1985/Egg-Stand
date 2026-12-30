@@ -57,6 +57,9 @@ export default function RootLayout({
               <Link href="/seller" className="hover:text-[#2F5233] hover:underline">
                 Seller Dashboard
               </Link>
+              <Link href="/terms" className="hover:text-[#2F5233] hover:underline">
+                Terms
+              </Link>
             </nav>
           </div>
         </footer>
